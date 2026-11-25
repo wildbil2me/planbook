@@ -6329,3 +6329,56 @@ grows changes who is flagged on the next pass, so the harness pins the count, no
 **A signal rule is handed its own measured numbers and nothing else** (CLAUDE.md, WO-4.1): the union
 is taken where `missingWork()` is built, never inside a rule. **Never fold uncategorized rows into
 `openWork()`**: it feeds every *what it would take to move* projection.
+
+## WO-3.82 — the right-alignment check reads a word the browser no longer reports
+
+**Ship** — · **Status** ⬜ NOT STARTED · **Size** S · **Depends on** WO-3.54 · **Blocks** WO-2.57's third Acceptance line
+**Closes roadmap** *(no box. Owner-directed, 2026-11-25, out of WO-2.57's verdict.)*
+
+**Booked 2026-11-25, out of WO-2.57's verdict**, and placed ahead of WO-2.57's re-verify on the
+owner's call. `node tools/verify-shell.mjs` exits 1 on one check, and it is not WO-2.57's: WO-3.54's
+second Acceptance check at `tools/verify/assignment-list-tidy.mjs:187` asserts that the body's first
+row, `.assign-actions.end`, computes `justify-content` as the string `'flex-end'`. Edge now reports
+`"flow-end"`, while `src/assignments.css:240` still writes `flex-end` and the same check measures
+**+ New assignment's right edge on the row's content edge** (`gapRight: 0`). The button is where the
+drawing put it; only the word compared has moved. WO-2.57's verifier reproduced the failure on a clean
+checkout of `7ccfe99`, before WO-2.57's diff, so it **fails every work order's verdict until it is
+repaired** — which is why it lands first. The last green full run was 2026-11-06; the Edge update of
+2026-11-21 is the implementer's guess at the cause, and nobody has checked it.
+
+**Deliverables**
+- **Check the premise first.** Confirm the failure on the tree as it stands, and read the computed
+  value directly — `getComputedStyle()` on `.assign-actions.end`, and on a throwaway element carrying
+  `justify-content: flex-end` alone — so the report says whether this is the browser serialising
+  `flex-end` differently or a rule in `src/` actually winning. **If a rule in `src/` is winning, stop
+  and report**: that is a layout defect, not a stale check, and it is not this work order.
+- **`tools/verify/assignment-list-tidy.mjs`: the check asserts the position, not the word.** The
+  `gapRight` measurement is the claim WO-3.54's Acceptance line makes (*its right edge on the row's
+  content edge*); keep it, and stop the check depending on one serialisation of `justify-content`.
+  Either accept both `flex-end` and `flow-end` with a comment naming why, or drop the string test and
+  add a measurement that would catch the button drifting left (e.g. the row wider than its controls,
+  so a left-packed row would show a gap). The implementer picks and says why in `TESTING.md`.
+- **Grep the rest of `tools/verify/` for the same pattern** — a computed `justify-content` or
+  `align-*` compared to `'flex-end'` / `'flex-start'` — and list what it finds. Repair only the ones
+  failing today; name the others in `TESTING.md` rather than widening this row.
+- **`TESTING.md` § WO-3.82** and the `CHANGELOG.md` entry. **No `CACHE` bump** — nothing in `SHELL`
+  moves.
+
+**Acceptance**
+- [ ] The computed value is read and recorded in `TESTING.md`, on the tree as it stands, and the cause
+      is named: the browser's serialisation, or a rule in `src/`. If it is a rule in `src/`, the work
+      order stops here and reports.
+- [ ] WO-3.54's right-alignment check passes on today's Edge, and still asserts that + New assignment's
+      right edge sits on the row's content edge.
+- [ ] Moving the button off the edge turns the check red — `.assign-actions.end` changed to
+      `justify-content: flex-start` in `src/assignments.css` — and is reverted. `TESTING.md` § WO-3.82
+      quotes the red line.
+- [ ] `node tools/verify-shell.mjs` and `node tools/wo-sweep.mjs` pass.
+- [ ] `TESTING.md` § WO-3.82 carries these lines verbatim with the evidence for each.
+
+**Traps** — **Do not touch `src/assignments.css`** except for the reverted mutation: the stylesheet is
+right, and changing `flex-end` to something the browser echoes back is fixing the test by moving the
+app. **Do not delete the check** — a right-alignment the owner drew and read on the iPad is worth
+asserting. **Do not touch WO-2.57's uncommitted diff** (`src/prefs.js`, `src/alert-sound.js`, `sw.js`,
+`tools/verify/attendance-passes.mjs`, `tools/README.md`, `TESTING.md` § WO-2.57): it is awaiting its
+re-verify, and this work order exists to clear its way, not to edit it.
