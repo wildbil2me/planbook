@@ -6332,7 +6332,7 @@ is taken where `missingWork()` is built, never inside a rule. **Never fold uncat
 
 ## WO-3.82 — the right-alignment check reads a word the browser no longer reports
 
-**Ship** — · **Status** ⬜ NOT STARTED · **Size** S · **Depends on** WO-3.54 · **Blocks** WO-2.57's third Acceptance line
+**Ship** — · **Status** ✅ DONE — 2026-11-26 · **Size** S · **Depends on** WO-3.54 · **Blocks** WO-2.57's third Acceptance line
 **Closes roadmap** *(no box. Owner-directed, 2026-11-25, out of WO-2.57's verdict.)*
 
 **Booked 2026-11-25, out of WO-2.57's verdict**, and placed ahead of WO-2.57's re-verify on the
@@ -6365,16 +6365,16 @@ repaired** — which is why it lands first. The last green full run was 2026-11-
   moves.
 
 **Acceptance**
-- [ ] The computed value is read and recorded in `TESTING.md`, on the tree as it stands, and the cause
+- [x] The computed value is read and recorded in `TESTING.md`, on the tree as it stands, and the cause
       is named: the browser's serialisation, or a rule in `src/`. If it is a rule in `src/`, the work
       order stops here and reports.
-- [ ] WO-3.54's right-alignment check passes on today's Edge, and still asserts that + New assignment's
+- [x] WO-3.54's right-alignment check passes on today's Edge, and still asserts that + New assignment's
       right edge sits on the row's content edge.
-- [ ] Moving the button off the edge turns the check red — `.assign-actions.end` changed to
+- [x] Moving the button off the edge turns the check red — `.assign-actions.end` changed to
       `justify-content: flex-start` in `src/assignments.css` — and is reverted. `TESTING.md` § WO-3.82
       quotes the red line.
-- [ ] `node tools/verify-shell.mjs` and `node tools/wo-sweep.mjs` pass.
-- [ ] `TESTING.md` § WO-3.82 carries these lines verbatim with the evidence for each.
+- [x] `node tools/verify-shell.mjs` and `node tools/wo-sweep.mjs` pass.
+- [x] `TESTING.md` § WO-3.82 carries these lines verbatim with the evidence for each.
 
 **Traps** — **Do not touch `src/assignments.css`** except for the reverted mutation: the stylesheet is
 right, and changing `flex-end` to something the browser echoes back is fixing the test by moving the

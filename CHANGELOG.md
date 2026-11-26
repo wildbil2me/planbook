@@ -13,6 +13,17 @@ records what someone remembered.
 
 ## [Unreleased]
 
+### The harness stopped failing on a word Edge changed — 2026-11-26
+
+WO-3.82, out of WO-2.57's verdict. No app change, no `CACHE` bump.
+
+- **One check of the assignment list's + New button compared a word, and Edge changed the word.** Since
+  late November Edge reports `justify-content: flex-end` as `flow-end`, so the check went red for every
+  work order with the button exactly where the drawing puts it. It now asserts the button's position
+  from both sides — right edge on the row's edge, slack on the left — and compares the word only to the
+  browser's own reading of `flex-end`, so the next re-spelling is not a red run, and a stylesheet rule
+  genuinely winning still is.
+
 ### The harness now hears the whole overdue tone — 2026-11-06
 
 WO-2.65. `CACHE` v212. Nothing audible changes.

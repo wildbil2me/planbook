@@ -21430,6 +21430,94 @@ The hand-worked figures are in the block's header.
   `missingLoose()` is new.
 - `tools/README.md`: the call-site count and the ledger.
 
+### WO-3.82 — the right-alignment check reads a word the browser no longer reports
+
+**What changed.** One check in `tools/verify/assignment-list-tidy.mjs`, WO-3.54's second: it no longer
+compares the row's computed `justify-content` to the literal `'flex-end'`. Nothing in `src/` moved, and
+there is no `CACHE` bump because nothing in `SHELL` changed.
+
+**The choice, and why.** The work order offered two repairs: accept both `flex-end` and `flow-end`, or
+drop the word and measure. This does a third thing that keeps the strengths of both.
+- **The position is now the claim, measured from both sides.** `gapRight` (the button's right edge
+  against the row's content edge, within 1px) is kept as it was. Beside it is a new `gapLeft`: the
+  first control's left edge against the row's content-left edge, which must be more than 1px. That is
+  what makes `gapRight ≈ 0` mean something. It proves the row is wider than its controls, so a row
+  packed to the left would show its slack on the right and fail. If the row ever filled up with
+  controls, `gapRight` would pass whatever the alignment, and `gapLeft` would go red, saying so.
+- **The word is kept, but compared to this browser's own reading of `flex-end`, not to a literal.** The
+  page reads `getComputedStyle()` of a throwaway `<div>` carrying only `display:flex;
+  justify-content:flex-end`, and the row must compute the same word. A list of accepted words
+  (`flex-end`, `flow-end`) would go stale at the next re-serialisation, the way `'flex-end'` just did.
+  It would also accept `flow-end` from a browser that still reports `flex-end` for the declaration,
+  which is precisely the case where a rule in `src/` is winning. The reference catches that case,
+  and it is the premise test this work order's first line asks for, now run on every pass.
+- **The check count did not change.** No `check(` call site was added or removed, so the count
+  `tools/README.md` records stands, and WO-2.57's diff in that file is untouched.
+
+**Grep of `tools/verify/` for the same pattern** (a computed `justify-content` / `align-*` compared to
+`'flex-end'` / `'flex-start'`): `grep -rnE "justifyContent|alignItems|alignSelf|alignContent|getPropertyValue\('(justify|align)" tools/verify/ tools/verify-shell.mjs`
+finds one file, this one, and the only literal comparison was the line repaired here. The nearest
+neighbour is `tools/verify/report-alignment.mjs`, which compares computed **`text-align`** to
+`'left'` / `'center'` / `'right'`. That is a different property with keyword values, it passes today,
+and it is named here rather than changed.
+
+**Acceptance**
+
+- [x] The computed value is read and recorded in `TESTING.md`, on the tree as it stands, and the cause
+      is named: the browser's serialisation, or a rule in `src/`. If it is a rule in `src/`, the work
+      order stops here and reports.
+  - **Before the edit:** `node tools/verify-shell.mjs` on the tree as it stands (WO-2.57's uncommitted
+    diff included) ran `2211 checks · 2210 passed · 1 failed · 0 skipped` and exited 1. The one red line:
+    `FAIL | WO-3.54: + New assignment is the last control of the body's first row, which wears
+    \`.assign-actions.end\` and right-aligns it — its right edge on the row's content edge  ::
+    {"cls":"assign-actions end","controls":1,"lastIsNew":true,"justify":"flow-end","gapRight":0}`
+  - **The two readings, from the repaired check's detail line (2026-11-25, headless Edge):**
+    `.assign-actions.end` computes `justify-content` to **`"flow-end"`**, and a bare `<div>` carrying
+    only `display:flex; justify-content:flex-end` also computes to **`"flow-end"`**
+    (`"justify":"flow-end","flexEnd":"flow-end"`).
+  - **The cause is the browser's serialisation, not a rule in `src/`.** Both readings are equal, and the
+    throwaway element has no class and no stylesheet rule to be beaten. `src/assignments.css:240` still
+    reads `.assign-actions.end { justify-content: flex-end; }`, and the button sits on the content edge
+    (`gapRight: 0`). Which Edge update made the change was not checked. The work order's guess of
+    2026-11-21 is still a guess.
+- [x] WO-3.54's right-alignment check passes on today's Edge, and still asserts that + New assignment's
+      right edge sits on the row's content edge.
+  - `PASS | WO-3.54: + New assignment is the last control of the body's first row, which wears
+    \`.assign-actions.end\` and right-aligns it — its right edge on the row's content edge  ::
+    {"cls":"assign-actions end","controls":1,"lastIsNew":true,"justify":"flow-end","flexEnd":"flow-end","gapRight":0,"gapLeft":1078}`
+  - The `Math.abs(gapRight) <= 1` term is unchanged in the condition. `gapLeft > 1` and
+    `justify === flexEnd` sit beside it.
+- [x] Moving the button off the edge turns the check red — `.assign-actions.end` changed to
+      `justify-content: flex-start` in `src/assignments.css` — and is reverted. `TESTING.md` § WO-3.82
+      quotes the red line.
+  - With line 240 changed to `justify-content: flex-start`, the full run printed:
+    `FAIL | WO-3.54: + New assignment is the last control of the body's first row, which wears
+    \`.assign-actions.end\` and right-aligns it — its right edge on the row's content edge  ::
+    {"cls":"assign-actions end","controls":1,"lastIsNew":true,"justify":"flow-start","flexEnd":"flow-end","gapRight":1078,"gapLeft":0}`
+  - All three terms read wrong under this one mutation: the word differs from the reference, the right
+    edge is 1078px off, and the left slack is gone. One mutation moved all three at once, so this shows
+    each term fails here, not that each would turn the check red on its own. *(Reworded on the
+    verifier's note, 2026-11-26; it read "bite independently".)*
+  - That run finished `2211 checks · 2210 passed · 1 failed · 0 skipped`, `EXIT=1`, with this line the
+    only FAIL. The word was edited back as soon as the line had printed, while later sections were still
+    running, so the mutation stayed live no longer than the check needed. The revert came after the
+    green run quoted under the fourth line, not before it.
+  - Reverted by editing the word back. `git diff --stat src/assignments.css` is empty afterwards.
+- [x] `node tools/verify-shell.mjs` and `node tools/wo-sweep.mjs` pass.
+  - `verify-shell.mjs` on the repaired tree, with the mutation reverted: `2211 checks · 2211 passed · 0
+    failed · 0 skipped`, `EXIT=0`. This run was taken over WO-2.57's uncommitted diff (the tree as it
+    stood). The run before the mutation was this green one; the mutation run came after it.
+  - `wo-sweep.mjs`: `52 checks · 49 passed · 0 failed · 3 to review`. The three are the standing
+    reviews.
+- [x] `TESTING.md` § WO-3.82 carries these lines verbatim with the evidence for each.
+  - This section.
+
+**Files.**
+- `tools/verify/assignment-list-tidy.mjs`: `READ` gains the `flexEnd` reference and `gapLeft`, and
+  WO-3.54's second check compares against both, with a comment saying why.
+- `TESTING.md`: this section.
+- `src/assignments.css`: mutated and reverted, no net change.
+
 ## Phase 4 — Signals: concern **and** praise
 
 *Phase goal: open the app and see who needs you today, in both directions.*

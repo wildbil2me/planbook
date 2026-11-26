@@ -107,6 +107,17 @@ const READ = `(function(){
   var newBtn = first ? first.querySelector('[data-assignment-new]') : null;
   var fr = first ? first.getBoundingClientRect() : null, fs = first ? getComputedStyle(first) : null;
   var nr = newBtn ? newBtn.getBoundingClientRect() : null;
+  var c0 = controls.length ? controls[0].getBoundingClientRect() : null;
+  /* What THIS browser says \`justify-content: flex-end\` computes to, read off a bare element carrying
+     that declaration and nothing else (WO-3.82). Edge answered "flex-end" until late 2026-11 and
+     "flow-end" after, over a stylesheet that never moved; the row is compared to this reading rather
+     than to either word, so the next re-serialisation is not a red run and a rule in src/ winning
+     still is. */
+  var probe = document.createElement('div');
+  probe.style.cssText = 'display:flex;justify-content:flex-end';
+  document.body.appendChild(probe);
+  var flexEnd = getComputedStyle(probe).justifyContent;
+  probe.remove();
   var scoresHome = document.querySelector('#scoresView .panel-title-row > [data-view-home]');
   var rows = Array.prototype.map.call(document.querySelectorAll('#assignmentsBody tr'), function(r){
     if (r.classList.contains('assign-group-head')) {
@@ -136,8 +147,9 @@ const READ = `(function(){
     newInTitle: titleRow ? titleRow.querySelectorAll('[data-assignment-new]').length : -1,
     firstRow: first ? { cls: first.className, controls: controls.length,
       lastIsNew: controls.length > 0 && controls[controls.length - 1] === newBtn,
-      justify: fs.justifyContent,
-      gapRight: nr ? Math.round((fr.right - parseFloat(fs.paddingRight)) - nr.right) : null } : null,
+      justify: fs.justifyContent, flexEnd: flexEnd,
+      gapRight: nr ? Math.round((fr.right - parseFloat(fs.paddingRight)) - nr.right) : null,
+      gapLeft: c0 ? Math.round(c0.left - (fr.left + parseFloat(fs.paddingLeft))) : null } : null,
     rows: rows,
     oldBars: document.querySelectorAll('.assign-group-empty, .assign-group-orphan').length,
     hint: Array.prototype.map.call(v.querySelectorAll('.assign-hint'), function(p){ return norm(p.textContent); }).join(' ')
@@ -183,8 +195,16 @@ try {
       && w.titleLast.html === w.scoresHomeHtml, newInTitle: w.newInTitle }));
   check('WO-3.54: + New assignment is the last control of the body\'s first row, which wears `.assign-actions.end` '
     + 'and right-aligns it — its right edge on the row\'s content edge',
+    /* The POSITION is the claim (WO-3.82): gapRight ≈ 0 is the right edge on the content edge, and
+       gapLeft > 1 is what makes that mean something — the row is wider than its controls, so a row
+       packed to the left would show its slack on the right and fail the first. The computed word is
+       held only against this browser's own reading of `flex-end` (`flexEnd`, above), never against a
+       literal: the check went red on 2026-11-25 when Edge began reporting "flow-end" for the same
+       declaration, with the button exactly where the drawing put it. */
     !!w.firstRow && w.firstRow.cls === 'assign-actions end' && w.firstRow.lastIsNew
-      && w.firstRow.justify === 'flex-end' && w.firstRow.gapRight !== null && Math.abs(w.firstRow.gapRight) <= 1,
+      && w.firstRow.justify === w.firstRow.flexEnd
+      && w.firstRow.gapRight !== null && Math.abs(w.firstRow.gapRight) <= 1
+      && w.firstRow.gapLeft !== null && w.firstRow.gapLeft > 1,
     j(w.firstRow));
 
   /* ══ Acceptance 2 — the name is the door, and there is no Edit ══ */
