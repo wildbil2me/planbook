@@ -1360,7 +1360,7 @@ purpose:** the other two are safe by luck of naming (`data-attendance-record-pri
 `data-attendance-print`), so a detail-only check would have re-asserted an accident, and the fourth
 print surface Phase 4 and Phase 6 want is the one this is really for.
 
-**The harness holds 2204 `check()` call sites**, and that is the number `tools/wo-sweep.mjs`
+**The harness holds 2205 `check()` call sites**, and that is the number `tools/wo-sweep.mjs`
 asserts on every run — the sentence you are reading is the one it greps for, so rewording it turns the
 sweep red rather than turning the check off. **Recompute it with the sweep, never by arithmetic:**
 `node tools/wo-sweep.mjs | grep 'call-site'` prints the count it just took, and the executed count in
@@ -3261,6 +3261,23 @@ factories, plays as a `square` with a 0.015 s attack — and a typed note beside
 `triangle` at 0.01, so a build that ignores the keys cannot pass. The four existing tone assertions
 moved to the low pulse's figures and add no site.
 
+**WO-2.65 moved it from 2203 to 2204** (one site: all fourteen notes of both tones against WO-2.64's
+table — its record is `TESTING.md` § WO-2.65; this line was not written at the time and is added
+here so the series has no gap). **WO-2.57 moved it from 2204 to 2205 — one site, one result, no new
+file.** `verify/attendance-passes.mjs`, at the head of the WO-2.29 sound block: the old *"a browser
+that has never touched the speaker is SILENT"* became *"… PLAYS"* — no stored key, `soundsOn()`
+true, the switch painted on at boot, and a level-1 alert recorded `played` with the low pulse's six
+oscillators — and the new site beside it writes the raw string `'false'` into localStorage and asserts
+the same call records `silenced`. Neither touches `#soundsSwitch`. The fixture's one-tap "turn it on"
+became `setPref('alertSoundOn', true)`, because under an on default the tap turns it off. Full run,
+2026-11-24 on the real clock, Edge 158: `2211 checks · 2210 passed · 1 failed · 0 skipped`, exit 1 —
+the one failure is WO-3.54's right-alignment check reading `justify-content` as `flow-end` where
+`src/assignments.css` writes `flex-end`, with the button's right edge measured on the row's edge
+(`gapRight: 0`); nothing WO-2.57 touched, and the last green run (2026-11-06) predates the Edge
+update of 2026-11-21. Recorded in `TESTING.md` § WO-2.57 and not repaired there. **WO-3.82 repaired
+it** (`c2da31a`), and the verifier's run of 2026-11-26 over WO-2.57's tree finished `2211 checks ·
+2211 passed · 0 failed`, exit 0 — 2205 call sites, 2211 executed.
+
 Its allowlist is written down at the check: the definition of `check()` in the entry file is not a
 call, the `else check(` sites in the harness — grep them, there are exactly two, both in
 `verify/touch-targets.mjs`'s About-modal block, where a `skip()` stands in when the modal never
@@ -3500,7 +3517,14 @@ whole file is written against. **It was watched happening**: the run before the 
 default first, on a browser that has not been touched, and then taps the speaker on — the machinery
 is still shipped, still has to work the moment a teacher turns it on, and is still measured here.
 The assertion has to come before the tap for the obvious reason: afterwards there is nothing in this
-section that could tell a withdrawn default from a restored one.
+section that could tell a withdrawn default from a restored one. *(**History as of WO-2.57,
+2026-11-24:** `src/prefs.js` defaults `alertSoundOn` to `true` again, after the owner's two-week
+classroom trial, and the key stayed `alertSoundOn` so a stored `false` survives the flip. The one
+default check became two — a never-touched browser plays, a stored `false` silences, both with no
+tap on the switch — and the fixture now sets the sound on with `setPref` rather than a tap, because
+under an on default the old tap turns it OFF and the seven checks this paragraph counts would read
+`silenced` again. Read "defaults `alertSoundOn` to false" above as what was true from 2026-08-16 to
+2026-11-24.)*
 
 **WO-3.22 moved it from 792 to 793**: one literal call site, not in a loop and not a failure arm, in
 a new static block beside WO-3.20's near the head of the file, so it contributes one executed result

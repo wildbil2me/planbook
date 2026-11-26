@@ -596,29 +596,34 @@ const { closeAll, goHome, read, openCard, park, start, ids, marking, opened, fir
      unlock turns on is in place, which is a different claim and a checkable one. */
   const soundLog = () => evalJs('window.planbook.alertSound.alertSoundLog()');
   const audioState = () => evalJs('window.planbook.alertSound.alertAudioState()');
-  const soundBeforeB = await soundLog();
-  /* Read BEFORE either threshold: the context under test has to already exist here, made by one of
-     the taps this section has been doing all along, not by the alert that is about to fire. */
-  const audioBefore = await audioState();
 
   /*
-    ── THE ALERT SOUND IS OPT-IN SINCE 2026-08-16, AND THIS FIXTURE TURNS IT ON DELIBERATELY ──
+    ── THE ALERT SOUND IS ON BY DEFAULT SINCE WO-2.57, AND THIS FIXTURE STILL SETS IT ON PURPOSE ──
 
-    The owner withdrew the tone on every device after four 👤 sittings failed to make it sound
-    reliably on the teaching iPad (TESTING.md § WO-2.31), so src/prefs.js now defaults
-    `alertSoundOn` to false and src/alert-sound.js reads it as `=== true`.
+    The owner withdrew the tone on every device on 2026-08-16 (TESTING.md § WO-2.31) and put it
+    back on by default on 2026-11-24, after a two-week classroom trial on the teaching iPad
+    (plans/overdue-tone.md). The key stayed `alertSoundOn` through the flip, so a device whose
+    teacher switched the sound off keeps its stored `false`. src/prefs.js holds the default and
+    src/alert-sound.js reads it as `=== true`.
 
-    THE MACHINERY IS STILL SHIPPED AND STILL HAS TO WORK THE MOMENT A TEACHER TAPS THE SPEAKER, so
-    every tone check below stays exactly as it was and the fixture pays for them with one tap here.
-    The alternative — letting the default carry — would have turned nine checks green while they
-    measured nothing, which is the failure mode this whole file is written against: an absence that
-    passes. The two winds below assert `played: true` and a count of oscillators, and they would
-    have read `silenced` forever.
+    BOTH HALVES OF THE DEFAULT ARE ASSERTED FIRST, AND WITH NO TAP ON THE SWITCH ANYWHERE NEAR THEM
+    (WO-2.57's second Acceptance line). A browser that has never touched it — no
+    `planbook_alertSoundOn` at all — must PLAY: soundsOn() is true, the Settings switch was painted
+    on at boot, and playOverdueAlert() records `played: true` with oscillators started on the held
+    context. Then a stored `false` is written into localStorage the way a teacher's tap leaves it —
+    the raw string, not through any control — and the same call must record `silenced` with none.
+    The second half is the one a later hand is likeliest to break: renaming the key to "reset
+    everyone", or reading `!== false` against a value somebody chose. Neither probe moves a pass, so
+    the two log entries they leave sit before `soundBeforeB` below and every slice after it reads
+    exactly the entries it always did.
 
-    THE DEFAULT ITSELF IS ASSERTED FIRST, and before any tap, because a withdrawal that does not
-    hold on a fresh browser is the part most likely to come back by accident — a later hand
-    restoring `!== false`, or the key drifting back to `soundsOn`, would be invisible to every other
-    check in this section once the tap below has run.
+    THEN THE FIXTURE SETS THE SOUND ON EXPLICITLY, WITH setPref AND NOT WITH A TAP. Until WO-2.57 a
+    single tap on the switch turned it on from an off default; under an on default that same tap
+    turns it OFF, and every tone check below would read `silenced` — which the WO-2.32 run watched
+    happen, seven checks green against an absence until the fixture paid for them. The two winds
+    below assert `played: true` and a count of oscillators, so a fixture that left the sound off by
+    accident goes red there rather than quietly passing. The mute and unmute taps further down flip
+    from THIS explicit state, and assert the stored string each tap leaves.
   */
   /* THE REAL CONTROL, SINCE WO-1.71: the gear, then the Sound alerts row in Settings — the whole row
      is the switch's <label>, so the tap lands on the row as a thumb would — and then Settings shut
@@ -631,15 +636,49 @@ const { closeAll, goHome, read, openCard, park, start, ids, marking, opened, fir
       if (m && !m.classList.contains('hidden')) window.planbook.closeModal(m); return 1; })()`);
   }
   const soundDefault = await evalJs(`(function(){
-    return { on: window.planbook.alertSound.soundsOn(),
-             stored: localStorage.getItem('planbook_alertSoundOn'),
-             legacy: localStorage.getItem('planbook_soundsOn') }; })()`);
-  check('a browser that has never touched the speaker is SILENT — the overdue tone is opt-in, and the preference it reads is the post-withdrawal key',
-    soundDefault.on === false && soundDefault.stored === null,
-    'soundsOn() = ' + soundDefault.on + ', planbook_alertSoundOn = '
-      + JSON.stringify(soundDefault.stored) + ', the retired planbook_soundsOn = '
-      + JSON.stringify(soundDefault.legacy));
-  await flipSoundSwitch();
+    var a = window.planbook.alertSound, sw = document.getElementById('soundsSwitch');
+    var r = { on: a.soundsOn(), stored: localStorage.getItem('planbook_alertSoundOn'),
+              legacy: localStorage.getItem('planbook_soundsOn'), painted: sw ? sw.checked : null };
+    a.playOverdueAlert(1);
+    var log = a.alertSoundLog();
+    r.tone = log[log.length - 1] || null;
+    r.logLength = log.length;
+    return r; })()`);
+  const defaultTone = soundDefault.tone || {};
+  check('WO-2.57: a browser that has never touched the speaker PLAYS the overdue tone — no stored key, soundsOn() true, the Settings switch painted on at boot, and the alert records the five-minute low pulse started on the held context, with no tap on the switch',
+    soundDefault.stored === null && soundDefault.on === true && soundDefault.painted === true
+      && defaultTone.played === true && defaultTone.state !== 'silenced'
+      && defaultTone.level === 1 && defaultTone.oscillators === 6 && defaultTone.error === '',
+    'planbook_alertSoundOn = ' + JSON.stringify(soundDefault.stored) + ', soundsOn() = '
+      + soundDefault.on + ', switch painted ' + soundDefault.painted + ', the retired planbook_soundsOn = '
+      + JSON.stringify(soundDefault.legacy) + '; the alert recorded ' + JSON.stringify(soundDefault.tone)
+      + ' (log length ' + soundDefault.logLength + ')');
+  const soundStoredOff = await evalJs(`(function(){
+    var a = window.planbook.alertSound, sw = document.getElementById('soundsSwitch');
+    localStorage.setItem('planbook_alertSoundOn', 'false');
+    a.refreshSoundChrome();
+    var r = { on: a.soundsOn(), stored: localStorage.getItem('planbook_alertSoundOn'),
+              painted: sw ? sw.checked : null };
+    a.playOverdueAlert(1);
+    var log = a.alertSoundLog();
+    r.tone = log[log.length - 1] || null;
+    return r; })()`);
+  const offTone = soundStoredOff.tone || {};
+  check('WO-2.57: and a stored `false` still SILENCES it under the new default — the key kept through the flip, written straight into localStorage with no tap, reads off, draws the switch off, and the alert records `silenced` with no oscillators',
+    soundStoredOff.stored === 'false' && soundStoredOff.on === false && soundStoredOff.painted === false
+      && offTone.played === false && offTone.state === 'silenced' && offTone.oscillators === 0
+      && offTone.level === 1,
+    'planbook_alertSoundOn = ' + JSON.stringify(soundStoredOff.stored) + ', soundsOn() = '
+      + soundStoredOff.on + ', switch painted ' + soundStoredOff.painted + '; the alert recorded '
+      + JSON.stringify(soundStoredOff.tone));
+  /* The fixture's own state, set on purpose — see the block above for why this is not a tap. */
+  await evalJs(`(function(){ window.planbook.setPref('alertSoundOn', true);
+    window.planbook.alertSound.refreshSoundChrome(); return 1; })()`);
+
+  const soundBeforeB = await soundLog();
+  /* Read BEFORE either threshold: the context under test has to already exist here, made by one of
+     the taps this section has been doing all along, not by the alert that is about to fire. */
+  const audioBefore = await audioState();
 
   await hush();
   await clickSel('[data-pass-issue="' + outB + '"][data-pass-type="nurse"]');

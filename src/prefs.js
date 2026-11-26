@@ -150,14 +150,26 @@ export const PREF_DEFAULTS = {
      header is what pays for the choice — the state is on the glass rather than in a settings screen
      nobody opens. src/alert-sound.js is the only reader and owns the control that writes it.
 
-     WITHDRAWN 2026-08-16, AND THAT IS WHY THE KEY IS `alertSoundOn` AND THE DEFAULT IS `false`.
-     Four 👤 sittings could not make the tone sound reliably on the teaching iPad (TESTING.md
-     § WO-2.31), so the owner took it off every device until the diagnosis is finished. The rename is
-     load-bearing rather than cosmetic: the paragraph above is right that this is persisted, which
-     means a device holding a stored `true` under the old `soundsOn` key would have kept chiming
-     through a default flip. It falls back to this default instead. The header speaker still turns it
-     on per device, so this is a withdrawal and not a deletion. */
-  alertSoundOn: false,
+     WHY THE KEY IS `alertSoundOn` AND NOT `soundsOn`, WHICH IS A HISTORY RATHER THAN A STYLE. The
+     tone was withdrawn from every device on 2026-08-16 — four 👤 sittings could not make it sound
+     reliably on the teaching iPad (TESTING.md § WO-2.31) — and the default went to `false` under a
+     NEW key, because this one is persisted: a device holding a stored `true` under the old
+     `soundsOn` key would have gone on chiming through a default flip alone. A stale
+     `planbook_soundsOn` may still sit on a device that predates that; nothing reads it.
+
+     BACK ON BY DEFAULT SINCE WO-2.57 (2026-11-24), AFTER A CLASSROOM TRIAL RATHER THAN A FIX. WO-2.33
+     re-ran the August sitting and neither failure came back; one clean sitting does not undo four
+     that failed, so the owner ran the speaker on the teaching iPad through two weeks of real periods
+     first, and every overdue pass chimed at its thresholds (his word, 2026-11-04, recorded in
+     plans/overdue-tone.md). The tone a device now starts with is the low pulse WO-2.64 built after
+     that trial, not the one the trial heard.
+
+     THE KEY WAS KEPT THROUGH THE FLIP ON PURPOSE, and it is the mirror of the rename above. A device
+     whose teacher switched the sound off holds a stored `false`, and that is a choice — renaming
+     the key a second time to "reset everyone" would have overruled it. So the flip reaches exactly
+     the devices that never touched the switch, which is the point of a default: a teacher who
+     never finds Settings still hears a student has been gone ten minutes. */
+  alertSoundOn: true,
 
   /* Which assignments this browser has answered "Not now" to on the past-due prompt (WO-3.6):
      { "a_3f9a1b2c4d": true }. An empty object means it has never been dismissed for anything.

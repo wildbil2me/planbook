@@ -6101,7 +6101,7 @@ booking and not taken up. Any change to what a tap writes.
 
 ## WO-2.57 — the overdue tone comes back on by default after a classroom trial
 
-**Ship** — · **Status** ⬜ NOT STARTED · **Size** S · **Depends on** WO-2.33, WO-2.64, WO-2.65
+**Ship** — · **Status** ✅ DONE — 2026-11-26 · **Size** S · **Depends on** WO-2.33, WO-2.64, WO-2.65
 
 **The lock came off 2026-11-05, the owner's call.** It was on the overdue-tone design thread
 (`plans/overdue-tone.md`): the trial passed on the owner's word 2026-11-04, the owner then picked a
@@ -6136,12 +6136,12 @@ held up, and it is the `src/prefs.js` Deliverable WO-2.33 set aside for this rea
 - **`CACHE` bumped in `sw.js`**, `TESTING.md` § WO-2.57 and the `CHANGELOG.md` entry.
 
 **Acceptance**
-- [ ] 📆 👤 The owner has used the teaching iPad with the speaker on through at least two weeks of real
+- [x] 📆 👤 The owner has used the teaching iPad with the speaker on through at least two weeks of real
       periods, and every overdue pass in that time chimed at its thresholds, or any silence is written
       down and explained. A silence that is not explained sends this back to WO-2.33's probes, not on.
-- [ ] A browser that has never touched the speaker plays the tone, and a stored `false` still silences
+- [x] A browser that has never touched the speaker plays the tone, and a stored `false` still silences
       it — both asserted by the harness, before any tap.
-- [ ] `node tools/verify-shell.mjs` and `node tools/wo-sweep.mjs` pass, with the fixture setting the
+- [x] `node tools/verify-shell.mjs` and `node tools/wo-sweep.mjs` pass, with the fixture setting the
       sound state explicitly rather than toggling from a default.
 
 **Traps** — **Do not start before the 📆 line**: the trial is the evidence, and flipping the default

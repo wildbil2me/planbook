@@ -13758,6 +13758,68 @@ Edge; each full run is `node tools/verify-shell.mjs`.
 - [x] `TESTING.md` § WO-2.65 carries these lines verbatim with the evidence for each.
       — This section.
 
+### WO-2.57 — the overdue tone comes back on by default after a classroom trial
+
+`src/prefs.js` defaults `alertSoundOn` to `true`; the key is unchanged, so a stored `false` survives.
+Harness runs are `node tools/verify-shell.mjs` in headless Edge 158 on the real clock, 2026-11-24.
+Built by a re-dispatch over an interrupted draft — the draft's audit is in
+`.claude/dispatch/WO-2.57-result.md`.
+
+- [x] 📆 👤 The owner has used the teaching iPad with the speaker on through at least two weeks of real
+      periods, and every overdue pass in that time chimed at its thresholds, or any silence is written
+      down and explained. A silence that is not explained sends this back to WO-2.33's probes, not on.
+      — **Evidence on record, box left for the owner.** `plans/overdue-tone.md` lines 6–8: *"The
+      two-week classroom trial passed — every overdue pass chimed at its thresholds on the teaching
+      iPad, the owner's word on 2026-11-04"*. No silence is recorded there. The sound the trial heard
+      was the square beeps; the default now flips to WO-2.64's low pulse, heard separately at WO-2.64's
+      👤 line on 2026-11-05. The implementer did not and cannot close this line.
+      **Closed by the owner on 2026-11-25**, confirming that record as their word.
+- [x] A browser that has never touched the speaker plays the tone, and a stored `false` still silences
+      it — both asserted by the harness, before any tap.
+      — Two checks at the head of the WO-2.29 sound block in `tools/verify/attendance-passes.mjs`,
+      with no click on `#soundsSwitch` before either (the earlier taps in the run are on the page, to
+      unlock audio, never on the switch). Clean run:
+      `PASS | WO-2.57: a browser that has never touched the speaker PLAYS the overdue tone … ::
+      planbook_alertSoundOn = null, soundsOn() = true, switch painted true, … the alert recorded
+      {"level":1,"notes":6,"first":440,"peak":0.6,"played":true,"oscillators":6,"state":"running",…}`
+      and `PASS | WO-2.57: and a stored `false` still SILENCES it under the new default … ::
+      planbook_alertSoundOn = "false", soundsOn() = false, switch painted false; the alert recorded
+      {…"played":false,"oscillators":0,"state":"silenced",…}`. The `false` is written as the raw
+      string straight into localStorage, the shape a teacher's tap leaves.
+      **Mutation 1** — `src/prefs.js` default back to `false`, marked `// MUTATION`: `2211 checks ·
+      2209 passed · 2 failed`, exit 1; the new failure is `FAIL | WO-2.57: a browser that has never
+      touched the speaker PLAYS … :: planbook_alertSoundOn = null, soundsOn() = false, switch painted
+      false, … "played":false,"oscillators":0,"state":"silenced"` (the other failure is WO-3.54's,
+      below). Reverted by copying the saved file back.
+- [x] `node tools/verify-shell.mjs` and `node tools/wo-sweep.mjs` pass, with the fixture setting the
+      sound state explicitly rather than toggling from a default.
+      — **Closed 2026-11-26 on the verifier's run** (second verifier session, after WO-3.82 repaired
+      the check below): `2211 checks · 2211 passed · 0 failed`, exit 0; sweep `52 checks · 49 passed
+      · 0 failed · 3 to review` (the three standing reviews). What follows is the implementer's run of
+      2026-11-24, kept as the record of why this line was open for two days.
+      Implementer's clean run from the final tree: `2211 checks · 2210
+      passed · 1 failed · 0 skipped`, exit 1. The one failure is not this work order's:
+      `FAIL | WO-3.54: + New assignment is the last control of the body's first row, which wears
+      `.assign-actions.end` and right-aligns it … :: {"cls":"assign-actions end","controls":1,
+      "lastIsNew":true,"justify":"flow-end","gapRight":0}` — the computed `justify-content` reads
+      `flow-end` where `src/assignments.css:240` writes `flex-end`, while the measured right edge is
+      on the row's edge. WO-2.57 touches no CSS and nothing on the assignment list; Edge on this
+      machine updated to 158.0.4370.33 on 2026-11-21, after the last green run (2210/2210,
+      2026-11-06). Not repaired here — out of scope; repaired as WO-3.82 (`c2da31a`). Every sound
+      check is green in that run, including all eight downstream tone checks.
+      The sweep is green: `52 checks · 49 passed · 0 failed · 3 to review` (the three standing
+      reviews), call-site count 2205 matching `tools/README.md`.
+      **The fixture half is met**: after the two default checks it calls
+      `setPref('alertSoundOn', true)` and `refreshSoundChrome()` — no tap — and the mute and unmute
+      taps further down flip from that state. **Mutation 2** — that `setPref` removed, marked
+      `MUTATION`, so the fixture inherits the stored `false` the second probe left: `2211 checks ·
+      2202 passed · 9 failed`, exit 1 — eight sound checks red (both winds read
+      `"played":false … "state":"silenced"`, *"expected 6 notes, found 0"*, the mute tap reading
+      `soundsOn() = true`, …) plus WO-3.54's. So a fixture that leaves the sound off cannot pass
+      quietly. Reverted by copying the saved file back; `grep -rn MUTATION` over every changed file
+      finds nothing.
+      `CACHE` in `sw.js`: `planbook-shell-v212` → `v213`.
+
 ## Phase 3 — Gradebook
 
 *Phase goal: grades entered once or twice a week, in minutes, for five classes.*

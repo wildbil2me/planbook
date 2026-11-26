@@ -82,20 +82,33 @@ const SWITCH_ID = 'soundsSwitch';
    one that has to make a noise, and the laptop wired to the projector may well be the one that must
    not.
 
-   IT IS OPT-IN SINCE 2026-08-16, AND THE KEY WAS RENAMED TO MAKE THAT STICK. The owner withdrew the
-   tone on every device after four 👤 sittings failed to make it sound reliably on the teaching iPad
-   — see TESTING.md § WO-2.31. The read below is `=== true` rather than `!== false`, so a browser
-   that has never touched the switch is SILENT; and the key moved from `soundsOn` to `alertSoundOn`
-   because the old one is PERSISTED, and a device holding a stored `true` would have gone on chiming
-   through a default flip alone. A stale `planbook_soundsOn` is left behind rather than deleted:
-   src/prefs.js owns the prefix, the value is a boolean about a speaker, and a removePref() written
-   for one orphan is more surface than the orphan costs.
+   ON BY DEFAULT, AND THAT IS WO-2.57 (2026-11-24) PUTTING BACK WHAT 2026-08-16 TOOK AWAY. The owner
+   withdrew the tone from every device that day, after four 👤 sittings failed to make it sound
+   reliably on the teaching iPad (TESTING.md § WO-2.31), and moved the key from `soundsOn` to
+   `alertSoundOn` so a stored `true` could not outlive the withdrawal. It came back on after a
+   two-week classroom trial on that same iPad in which every overdue pass chimed at its thresholds
+   (plans/overdue-tone.md), and src/prefs.js holds the default and the reasoning beside it. A
+   browser that has never touched the switch reads the default — the tone plays — and a browser
+   whose teacher switched it off reads its stored `false` and stays silent: the key was kept through
+   the flip so that choice survives it.
 
-   NOTHING ELSE ABOUT THE ALERT MOVED. The tint, the announcement and the level written on the pass
-   are all upstream of this and are exactly what they were with the sound on — the check at
-   tools/verify-shell.mjs's "with the sound off the tone is not played" is the one that says so. The
-   Sound alerts switch in Settings (the header's speaker until WO-1.71) still turns it on for a
-   device, which is what keeps this a withdrawal rather than a deletion: WO-2.29's and WO-2.31's machinery is all still here and still under test. */
+   THE READ IS STILL `=== true`, AND UNDER AN ON DEFAULT IT DECIDES LESS THAN IT USED TO. getPref()
+   hands back the default — now `true` — for an absent key, for a stored string that is not JSON,
+   and when localStorage itself throws (Safari's private window), so all three of those now CHIME
+   where until WO-2.57 they were silent. What still reaches the comparison as something other than
+   a boolean is stored JSON that parses to one — `1`, `"yes"` — which nothing in the app writes, and
+   that reads as off; the Settings switch is painted from this same function, so the glass and the
+   room agree either way. The private-window case is worth knowing: a tap off there cannot be
+   stored, so the switch goes back to on (refreshSoundChrome() below reads the preference, not the
+   tap), which is honest about a silence it cannot keep. A stale `planbook_soundsOn` from before the rename is left behind rather than deleted: src/prefs.js
+   owns the prefix, the value is a boolean about a speaker, and a removePref() written for one orphan
+   is more surface than the orphan costs.
+
+   NOTHING ELSE ABOUT THE ALERT HANGS ON THIS. The tint, the announcement and the level written on the
+   pass are all upstream of it and are exactly the same with the sound off — the check at
+   tools/verify/attendance-passes.mjs's "with the sound off the tone is not played" is the one that
+   says so. The Sound alerts switch in Settings (the header's speaker until WO-1.71) turns it off for
+   one device and back on again. */
 export function soundsOn() {
   return getPref('alertSoundOn') === true;
 }

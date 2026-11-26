@@ -13,6 +13,18 @@ records what someone remembered.
 
 ## [Unreleased]
 
+### The overdue tone is on by default again — 2026-11-26
+
+WO-2.57. `CACHE` v213.
+
+- **A device that has never touched *Sound alerts* now plays the low pulse** when a hall pass reaches
+  five and ten minutes, as it did before the tone was withdrawn on 2026-08-16. It came back after a
+  two-week trial on the teaching iPad in which every overdue pass chimed (2026-11-04). The setting
+  kept its name, so a device whose teacher switched the sound off stays silent. Nothing about the
+  tone, its thresholds, the card colour or the spoken announcement changed.
+- **One edge to know:** in a browser that cannot keep settings — Safari's private window — the tone
+  now plays and cannot be kept off between launches, because the setting falls back to its default.
+
 ### The harness stopped failing on a word Edge changed — 2026-11-26
 
 WO-3.82, out of WO-2.57's verdict. No app change, no `CACHE` bump.
