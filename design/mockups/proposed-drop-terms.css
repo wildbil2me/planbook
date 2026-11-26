@@ -21,6 +21,8 @@
    `.category-drop-field`, the wrapper the single field sits in today, has no
    use once the line exists; whether the build deletes it or keeps it as the
    line's class is the implementer's call, and the drawing names neither.
+   THE BUILD DELETED IT (WO-3.83, 2026-11-26): the line is `.category-drop-terms`, as drawn, and
+   frame 0 below, drawn as v213 shipped, now renders its old wrapper unstyled.
 
    WILL IT FIT ON A PORTRAIT iPAD — reasoned, not measured. The panel is the
    stock 480px `.modal-panel`; inside `.modal-body`'s padding and the row's
@@ -33,7 +35,7 @@
 
 
 /* ══════════════════════════════════════════════════════════════════════════════
-     § DROP BY TERM   →  src/shell.css   (WO-3.83 — not yet lifted)
+     § DROP BY TERM   →  src/shell.css   (WO-3.83 — lifted 2026-11-26)
    ══════════════════════════════════════════════════════════════════════════════ */
 
 /* The second line. `flex-basis: 100%` is what puts it under the row's first

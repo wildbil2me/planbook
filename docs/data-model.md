@@ -72,6 +72,14 @@ nag, and nothing noticed until a verifier read the line for another reason.
     //                         // Never seeded, no SCHEMA_VERSION bump, every earlier backup restores.
     //                         // Which cells it drops is worked out at read time and never written
     //                         // — see § Dropping each student's lowest N.
+    // { …, "dropLowestByTerm": { "tm_…": 1, "tm_…": 2 } }  // WO-3.83. The count PER TERM, keyed by
+    //                         // term id. Wherever it is present it governs: a term with no key
+    //                         // drops nothing. Only whole numbers above 0 are written; blank or 0
+    //                         // DELETES the term's key, and an empty map DELETES the map. A
+    //                         // category with no map still reads the legacy "dropLowest" above,
+    //                         // for every term — nothing migrates on load. The first per-term edit
+    //                         // converts a legacy category in one save, and from then on the two
+    //                         // keys never coexist.
     // "gradingMode": "points",  // WO-3.30. ABSENT = weighted, and absent is the only other state:
     //                           // "points" is the one value ever stored, and going back to
     //                           // weighted DELETES the key rather than writing "weighted" — the
@@ -698,6 +706,43 @@ reads as absent. The categories editor's *Drop lowest* field writes it, and blan
 **deletes** the key. `newYearDocument()` gains nothing and there is no `SCHEMA_VERSION` bump, so every
 backup written before this build restores and grades exactly as it did.
 
+**The count is set per quarter** *(WO-3.83, the owner, 2026-11-26: "some quarters we might do 1, some
+we might do 2 or more")*. The engine always **dropped** per term — `categoryResult()` and `isDropped()`
+take a `termId`, so each quarter drops its own lowest N — and what was year-wide was **N itself**. So
+a category may carry `dropLowestByTerm`, `{ [termId]: n }`, and `dropCountOf(category, termId)` reads
+it:
+
+- **Wherever the map is present it governs.** A term with no key in it drops nothing, whatever else
+  the category carries — so a hand-edited category holding both keys is read by its map. WO-3.71's
+  malformed-value rule holds **per key**: a `1.5`, a `'2'` or a `-1` under a term reads as absent. A
+  map that is not a plain object reads as no map.
+- **The legacy `dropLowest` number keeps meaning what it meant**: on a category with no map it applies
+  to **every** term. Nothing migrates on load, there is no `SCHEMA_VERSION` bump, and no grade moves on
+  upgrade. The editor shows a legacy value in every term's field.
+- **The editor writes the map, one field per term.** The categories editor draws a second line under
+  each category, *drop lowest* and one small field per term of the class, behind the term's short name
+  (`shortTermName()`, `src/term-name.js` — the name the Record bar uses). Only whole numbers above 0 are
+  written; blank or `0` **deletes that term's key**, and an empty map **deletes the map** — the
+  settings-block rule. A fraction or a negative writes nothing and says why, naming the term.
+- **The first per-term edit converts a legacy category, in one `update()`**: the legacy N is written
+  under every current term's id, the edit is applied, and `dropLowest` is deleted. Setting Q2 to 2 on a
+  category that dropped 1 leaves Q1 at 1, so Q1's recorded grade does not move. Typing the number a
+  field already shows writes nothing and converts nothing. From this build on the two keys never
+  coexist on a category.
+- **Copying a class carries the counts quarter for quarter**, under the copy's own term ids — the
+  old-id → new-id pairs `copyClass()` already has. A key whose term is gone is not copied, and a legacy
+  number copies as a legacy number.
+- **A term removed or added needs no cleanup.** An orphan key is read by nothing; a new term has no key
+  and drops nothing — unless the category is still on a legacy number, which covers every term.
+- **No mark on a recorded quarter** *(the owner, 2026-11-26)*. A quarter that has ended or been recorded
+  draws its field like the others: the record bar (WO-3.72) already says when a recorded quarter's
+  grades move, and a locked field would get in the way of a deliberate fix.
+- **An earlier build reading a converted category drops nothing**, because it does not know the map —
+  so a document opened by an older build after a per-term edit grades every quarter of that category
+  with no drop until the newer build reads it again. **Accepted, not repaired**: both of the owner's
+  devices update together, and a fallback key written for an older build would be the second truth the
+  map exists to replace.
+
 **A dropped score is worked out, not written.** Nothing is stored on a cell. The engine decides at read
 time, inside `categoryResult()`, so a later and lower score takes the drop over by itself and the one it
 displaced counts again — an `excused` flag written in its place could do neither. `isDropped(doc, cls,
@@ -830,9 +875,12 @@ two grades for one student.** So a class's term can be *recorded*: one entry app
   single-term `termNeedingRecord()` it replaced is **retired**, not kept as the list's head: it
   answered the earliest term only, so an unrecorded Q1 hid every later quarter on a bar with no ✕.
   `gradesToRecord()` is the writer's own list, shared with the dialog's first form.
-- **Grading settings stay per class**, not per term. A weight, letter-scale or drop-count change made
-  after a quarter is keyed moves its grades, and the comparison reports exactly the students whose
-  figures moved.
+- **Grading settings stay per class**, not per term — **except the drop count, which is per term since
+  WO-3.83** (§ Dropping each student's lowest N). The weights and the letter scale still apply to every
+  quarter, so a weight or letter-scale change made after a quarter is keyed moves its grades; a drop
+  count changed for one quarter moves that quarter's alone, and converting a legacy year-wide count
+  keeps every other quarter's. Either way the comparison reports exactly the students whose figures
+  moved.
 - **What changed is read from each cell's own history** *(WO-3.75)*. `whatChanged()` answers, for
   each of `noLongerMatching()`'s students, every live score cell of the term written since the newest
   recording's `at`, as `{ then, now }` — each `{ v, flag }` — from `src/score-history.js`'s

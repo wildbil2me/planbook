@@ -51,6 +51,10 @@
 import { getDoc, update, newId } from './store.js';
 import { openModal, closeModal } from './modal.js';
 import { announce } from './live-region.js';
+/* A term's short name for the drop-lowest line's fields (WO-3.83). From src/term-name.js, which
+   imports nothing, and NOT from src/term-record-view.js where it was written: that file imports
+   src/classes.js, which imports this one, so the shorter path would close a loop (wo-sweep.mjs § 33). */
+import { shortTermName } from './term-name.js';
 
 const CATEGORY_MODAL_ID = 'categoriesModal';
 const REMOVE_MODAL_ID = 'categoryRemoveModal';
@@ -120,12 +124,32 @@ function newCategory(name, weight) {
    the default (CLAUDE.md, the settings-block rule), and a malformed source value — 1.5, -1, '2', 0 —
    gets no key either, because the engine already reads it as "drop nothing" and a copy that carried
    it would carry a value nobody can see on screen (dropShown() below shows it blank). honouredDrop()
-   decides which is which. */
-export function copyCategories(cls) {
+   decides which is which.
+
+   WO-3.83 — QUARTER FOR QUARTER. A category on per-term counts (`dropLowestByTerm`) copies each
+   term's count onto the copy's matching term, and the copy's terms carry fresh ids (src/classes.js's
+   copyTerm()), so the caller hands in `termIds`, the source's term id → the copy's, built from the
+   two term lists it already has side by side. Only a term in that list is carried: a key whose term
+   is gone is read by nothing and is not copied, and a term whose count the engine would not honour
+   gets no key, WO-3.71's rule per key. A map left with nothing in it writes no map. A category still
+   on the legacy year-wide number copies it as a legacy number — it means every term, on the copy as
+   on the source, and converting it here would be the migration the work order refuses. A category
+   carrying both keys is read by its map, as the engine reads it, so only the map comes across. */
+export function copyCategories(cls, termIds) {
+  const pairs = termIds && typeof termIds === 'object' ? termIds : {};
   return categoriesOf(cls).map((c) => {
     const copy = newCategory(c.name, c.weight);
-    const n = honouredDrop(c);
-    if (n) copy.dropLowest = n;
+    if (dropMapOf(c)) {
+      const map = {};
+      Object.keys(pairs).forEach((oldId) => {
+        const n = honouredDrop(c, oldId);
+        if (n) map[pairs[oldId]] = n;
+      });
+      if (Object.keys(map).length) copy.dropLowestByTerm = map;
+    } else {
+      const n = honouredDrop(c);
+      if (n) copy.dropLowest = n;
+    }
     return copy;
   });
 }
@@ -139,9 +163,24 @@ export function copyCategories(cls) {
    result: tools/verify/drop-lowest.mjs grades through the engine's, and tools/verify/copy-class.mjs
    copies a malformed value through this one and expects no key. Change the rule in one and change it
    in the other in the same sitting. dropShown() below reads this too, so this file holds the rule
-   once rather than twice. */
-function honouredDrop(cat) {
-  const n = cat && cat.dropLowest;
+   once rather than twice.
+
+   WO-3.83 changed both in that one sitting: the count is read for a TERM. Where the category carries
+   a `dropLowestByTerm` map the map governs — a term with no key in it drops nothing — and only where
+   it carries none does the legacy `dropLowest` number apply, to every term. dropMapOf() is the
+   engine's test of what counts as a map, line for line. With no `termId` (the copy's legacy branch,
+   and the conversion below) it is only ever asked of a category with no map, so it reads the legacy
+   number. */
+function dropMapOf(cat) {
+  const map = cat && cat.dropLowestByTerm;
+  return map && typeof map === 'object' && !Array.isArray(map) ? map : null;
+}
+
+function honouredDrop(cat, termId) {
+  const map = dropMapOf(cat);
+  const n = map
+    ? (Object.prototype.hasOwnProperty.call(map, termId) ? map[termId] : 0)
+    : cat && cat.dropLowest;
   return typeof n === 'number' && Number.isInteger(n) && n > 0 ? n : 0;
 }
 
@@ -395,8 +434,6 @@ function categoryRow(cls, cat, index, siblings) {
   wrap.append(unit);
   row.append(wrap);
 
-  row.append(dropField(cls, cat));
-
   const actions = document.createElement('div');
   actions.className = 'category-row-actions';
   /* Explicit up/down rather than drag, for the reason src/classes.js gives about class rows:
@@ -422,62 +459,114 @@ function categoryRow(cls, cat, index, siblings) {
   actions.append(remove);
 
   row.append(actions);
+
+  /* After the actions, and drawn as a line of its own by `.category-drop-terms`' full-width flex basis
+     (src/shell.css) — WO-3.83 moved it off line one, where WO-3.69's single field sat between the
+     weight and the arrows. */
+  const drop = dropLine(cls, cat);
+  if (drop) row.append(drop);
   return row;
 }
 
 /*
   DROP LOWEST (WO-3.69) — how many of each student's lowest scores this category leaves out of the
-  grade. The arithmetic is src/grade-engine.js's and none of it is here: this field writes one whole
-  number on the category, and what is dropped is decided there, per student, every time a grade is
+  grade. The arithmetic is src/grade-engine.js's and none of it is here: these fields write whole
+  numbers on the category, and what is dropped is decided there, per student, every time a grade is
   read.
 
-  THE SAME SHAPE AS THE WEIGHT BESIDE IT, with the connective in front rather than a unit behind —
-  `.signal-before`'s "across the last" grammar, because "drop lowest [1]" reads as a sentence and
-  "[1] dropped" reads as a count of something already gone. A real number input for the reason the
-  weight is one: the iPad offers the numeric keypad.
+  ONE FIELD PER TERM, ALL OF THEM AT ONCE (WO-3.83, the owner's ruling of 2026-11-26). A second line
+  under the category — `drop lowest  Q1 [1]  Q2 [2]  Q3 [ ]  Q4 [ ]` — one small number field per term
+  of the class, in the class's term order, each behind the term's short name from src/term-name.js,
+  the name the Record bar's *Record Q1 grades* uses. ONE FIELD THAT FOLLOWED THE OPEN TERM WAS
+  DECLINED: it shows one quarter at a time and lets a change meant for Q2 land on Q1, and a change to
+  a recorded quarter moves that quarter's grade. Lifted from design/mockups/drop-per-quarter.html.
 
-  BLANK IS NOTHING DROPPED, AND SO IS 0, and both DELETE the key rather than store a zero — the
-  absent-key rule (docs/data-model.md), so a category nobody set holds no key and every backup
-  written before this field restores exactly as it was. The field therefore shows blank, never 0,
-  with a "0" placeholder saying what blank means.
+  NO MARK ON A QUARTER THAT HAS ENDED OR BEEN RECORDED (the owner, 2026-11-26). Every field is drawn
+  alike: the record bar (WO-3.72) already says when a recorded quarter's grades move, and a greyed or
+  locked field would get in the way of a deliberate fix. Do not add one by symmetry with the bar.
 
-  NOT DISABLED IN A POINTS CLASS. src/grading-mode.js greys `.category-weight` there, and this field
-  carries a different class on purpose: the drop applies to a class graded on total points in the
-  same way (the owner's ruling 3), so it is a live control in both modes.
+  THE CONNECTIVE IN FRONT rather than a unit behind — `.signal-before`'s "across the last" grammar,
+  because "drop lowest [1]" reads as a sentence and "[1] dropped" reads as a count of something
+  already gone. A real number input for the reason the weight is one: the iPad offers the numeric
+  keypad.
+
+  BLANK IS NOTHING DROPPED, AND SO IS 0, and both DELETE that term's key rather than store a zero —
+  the absent-key rule (docs/data-model.md), so a term nobody set holds no key. The field therefore
+  shows blank, never 0, with a "0" placeholder saying what blank means. A category still on the
+  legacy year-wide number shows that number in every term's field, because it is what every term
+  drops.
+
+  NOT DISABLED IN A POINTS CLASS. src/grading-mode.js greys `.category-weight` there, and these
+  fields carry a different class on purpose: the drop applies to a class graded on total points in
+  the same way (the owner's ruling 3), so the line is live in both modes.
+
+  A CLASS WITH NO TERMS DRAWS NO LINE: there is no term for a count to belong to, and a connective
+  with nothing after it is a sentence that stops. Every class the app creates has at least one.
 */
-function dropField(cls, cat) {
-  const wrap = document.createElement('div');
-  wrap.className = 'category-drop-field';
+function termsIn(cls) { return cls && Array.isArray(cls.terms) ? cls.terms : []; }
+
+function dropLine(cls, cat) {
+  const terms = termsIn(cls).filter((t) => t && t.id);
+  if (!terms.length) return null;
+  const line = document.createElement('div');
+  line.className = 'category-drop-terms';
 
   const before = document.createElement('span');
   before.className = 'category-drop-before';
   before.textContent = 'drop lowest';
-  /* The field's accessible name says the whole sentence; this is its printed half. */
+  /* Each field's accessible name says the whole sentence; this is its printed half. */
   before.setAttribute('aria-hidden', 'true');
-  wrap.append(before);
+  line.append(before);
 
-  const drop = document.createElement('input');
-  drop.className = 'category-drop';
-  drop.type = 'number';
-  drop.min = '0';
-  drop.step = '1';
-  drop.setAttribute('inputmode', 'numeric');
-  drop.placeholder = '0';
-  drop.value = dropShown(cat);
-  drop.setAttribute('data-category-field', 'dropLowest');
-  drop.setAttribute('data-category-id', cat.id);
-  drop.setAttribute('aria-label', 'How many of each student’s lowest scores in '
-    + (cat.name || 'this category') + ' to leave out of the grade in ' + cls.name
-    + ' — blank drops none');
-  wrap.append(drop);
-  return wrap;
+  terms.forEach((term, i) => {
+    /* A <label>, so tapping "Q3" focuses Q3's field, and one flex item, so "Q3" can never wrap away
+       from the number it labels — the reason `.category-weight-field` keeps its "%" beside its field. */
+    const pair = document.createElement('label');
+    pair.className = 'category-drop-term';
+
+    const name = document.createElement('span');
+    name.className = 'category-drop-term-name';
+    name.textContent = printedTermName(term, i);
+    /* The field's accessible name says the term in full; this is its printed half. */
+    name.setAttribute('aria-hidden', 'true');
+    pair.append(name);
+
+    const drop = document.createElement('input');
+    drop.className = 'category-drop';
+    drop.type = 'number';
+    drop.min = '0';
+    drop.step = '1';
+    drop.setAttribute('inputmode', 'numeric');
+    drop.placeholder = '0';
+    drop.value = dropShown(cat, term.id);
+    drop.setAttribute('data-category-field', 'dropLowest');
+    drop.setAttribute('data-category-id', cat.id);
+    drop.setAttribute('data-term-id', term.id);
+    drop.setAttribute('aria-label', 'How many of each student’s lowest scores in '
+      + (cat.name || 'this category') + ' to leave out of the grade in ' + termLongName(term, i)
+      + ' of ' + cls.name + ' — blank drops none');
+    pair.append(drop);
+    line.append(pair);
+  });
+  return line;
 }
 
-/* What the field shows: the number the grade engine honours, or blank. A value the engine would not
-   read as a drop — a hand-edited 1.5, a string — shows blank rather than a number the grade is not
-   using, which is the silent-wrong-number failure in a settings field. */
-function dropShown(cat) {
-  const n = honouredDrop(cat);
+/* The term as its field prints it — the short name, or "Term 2" for a term with no label — and as the
+   error line names it, so the refusal says the same word the field sits behind. */
+function printedTermName(term, index) { return shortTermName(term) || 'Term ' + (index + 1); }
+
+/* The term as a sentence names it — its label whole, "Quarter 1", where the printed field carries
+   "Q1". The fallback is the printed one's, lower-cased, so an unnamed term is "term 2" in both. */
+function termLongName(term, index) {
+  const label = term && typeof term.label === 'string' ? term.label.trim() : '';
+  return label || 'term ' + (index + 1);
+}
+
+/* What a term's field shows: the number the grade engine honours for that term, or blank. A value the
+   engine would not read as a drop — a hand-edited 1.5, a string — shows blank rather than a number
+   the grade is not using, which is the silent-wrong-number failure in a settings field. */
+function dropShown(cat, termId) {
+  const n = honouredDrop(cat, termId);
   return n ? String(n) : '';
 }
 
@@ -557,7 +646,8 @@ export function addCategory() {
 }
 
 /*
-  A name, a weight or — since WO-3.69 — a drop-lowest count being typed. Called from src/shell.js's
+  A name, a weight or — since WO-3.69 — a drop-lowest count being typed, one term's at a time since
+  WO-3.83. Called from src/shell.js's
   `input` listener, so it fires per
   keystroke and the store's debounce is what turns that into one save (src/store.js).
 
@@ -580,23 +670,31 @@ export function editCategoryField(input) {
   if (field === 'name') {
     update(() => { cat.name = input.value; });
   } else if (field === 'dropLowest') {
-    /* WO-3.69. Blank and 0 DELETE the key (see dropField()); a whole number above 0 is written as a
-       number. Anything else — a fraction, a negative — writes nothing and says why in the panel's
-       error line, the place WO-3.64 kept for a future refusal: a field showing 1.5 over a document
-       that drops something else would be a number on screen the grade is not using. A number
-       input half-way through a value reports '' (the weight branch below says so too), so the
-       keystroke that starts a number never reaches the refusal. */
+    /* WO-3.69, one term's field at a time since WO-3.83. Blank and 0 DELETE the term's key (see
+       dropLine()); a whole number above 0 is written as a number. Anything else — a fraction, a
+       negative — writes nothing and says why in the panel's error line, naming the term, the place
+       WO-3.64 kept for a future refusal: a field showing 1.5 over a document that drops something
+       else would be a number on screen the grade is not using. A number input half-way through a
+       value reports '' (the weight branch below says so too), so the keystroke that starts a number
+       never reaches the refusal. A field whose term is no longer the class's writes nothing. */
+    const termIndex = termsIn(cls).findIndex((t) => t && t.id === input.getAttribute('data-term-id'));
+    const term = termsIn(cls)[termIndex];
+    if (!term) return;
     const raw = String(input.value).trim();
     const n = Number(raw);
+    let want;
     if (raw === '' || n === 0) {
-      if (Object.prototype.hasOwnProperty.call(cat, 'dropLowest')) update(() => { delete cat.dropLowest; });
+      want = 0;
     } else if (Number.isInteger(n) && n > 0) {
-      if (cat.dropLowest !== n) update(() => { cat.dropLowest = n; });
+      want = n;
     } else {
       showCategoryError('Drop lowest takes a whole number: 1 leaves out each student’s lowest score '
-        + 'in ' + (cat.name || 'this category') + ', 2 the lowest two. Leave it blank to drop nothing.');
+        + 'in ' + (cat.name || 'this category') + ' in '
+        + printedTermName(term, termIndex)
+        + ', 2 the lowest two. Leave it blank to drop nothing.');
       return;
     }
+    if (dropChanges(cat, term.id, want)) update(() => writeDrop(cls, cat, term.id, want));
   } else {
     /* An empty field reads as 0 — Number('') is 0 — which is what a teacher who has cleared a box
        to retype it means for the second she is between numbers, and it keeps the total honest
@@ -608,6 +706,52 @@ export function editCategoryField(input) {
   }
   showCategoryError('');
   renderTotal(cls);
+}
+
+/* Would writing `want` for this term change anything? Asked before update(), so that a field typed to
+   the number it already shows — on a legacy category, the year-wide number — writes nothing and in
+   particular does not convert a category nobody changed. One case writes although no count moves: a
+   blank or 0 typed over a key the engine was not honouring (a hand-edited 1.5), which deletes it, as
+   WO-3.69's field always did. */
+function dropChanges(cat, termId, want) {
+  const map = dropMapOf(cat);
+  if (map) return want ? map[termId] !== want : Object.prototype.hasOwnProperty.call(map, termId);
+  if (want !== honouredDrop(cat)) return true;
+  return !want && Object.prototype.hasOwnProperty.call(cat, 'dropLowest');
+}
+
+/*
+  THE WRITE, AND THE CONVERSION (WO-3.83, ruled at booking). Called inside ONE update(), so whatever
+  it does is one save.
+
+  A category still on the legacy year-wide `dropLowest` is converted by its first per-term edit: the
+  legacy N is written under every CURRENT term's id, the one edit is applied on top, and `dropLowest`
+  is deleted — so setting Q2 to 2 on a category that dropped 1 leaves Q1, Q3 and Q4 at 1, and Q1's
+  recorded grade does not move. NOTHING CONVERTS A CATEGORY ON LOAD OR ON OPEN: a legacy number is a
+  valid state, and converting it the moment a document opens would rewrite every class nobody edited
+  (the work order's Traps).
+
+  On a category already on a map, only the edited term's key changes; every other key, an orphan
+  included, is left as it is — an orphan is read by nothing, and tidying it is not this edit's
+  business. Blank or 0 DELETES the term's key and never writes a 0, and a map left empty is DELETED:
+  an absent key IS its default (CLAUDE.md, the settings-block rule). From here on the two keys never
+  coexist on a category — `dropLowest` is deleted on every write, which also clears a stray one a
+  hand edit left beside a map, where the map was already the one being read.
+*/
+function writeDrop(cls, cat, termId, want) {
+  const map = dropMapOf(cat);
+  const next = {};
+  if (map) {
+    Object.keys(map).forEach((id) => { next[id] = map[id]; });
+  } else {
+    const legacy = honouredDrop(cat);
+    if (legacy) termsIn(cls).forEach((t) => { if (t && t.id) next[t.id] = legacy; });
+  }
+  if (want) next[termId] = want;
+  else delete next[termId];
+  if (Object.keys(next).length) cat.dropLowestByTerm = next;
+  else delete cat.dropLowestByTerm;
+  delete cat.dropLowest;
 }
 
 /* Reorder. Swaps with the neighbour, exactly as src/classes.js's moveClass() does, and says the

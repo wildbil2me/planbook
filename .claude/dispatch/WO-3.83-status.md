@@ -1,0 +1,8 @@
+- 2026-11-26 08:11 gates PASS (deps WO-3.69, WO-3.71 DONE; tree clean).
+- 2026-11-26 08:11 route Claude Opus — new editor line lifted from a mockup (visual + accessible-name judgment), legacy/backup-restore compatibility ruling, docs/data-model.md + TESTING/CHANGELOG prose; ROUTING Claude column on merits, so no Codex probe. Runner-up: engine half (dropCountOf) is Codex-shaped but is not separable from the editor conversion.
+- 2026-11-26 08:11 claimed: --start ran (🤖 CLAIMED — 2026-11-26).
+- 2026-11-26 08:11 brief written: .claude/dispatch/WO-3.83-brief.md (16 KB; markers filled). Next: implementer spawned at Opus, awaiting return — expect 20–40 min, and a silent first stretch of reading is normal.
+- 2026-11-26 09:23 implementer returned (~72 min): claims verify-shell 2221/2221 green, sweep green, 8/9 boxes ticked, 👤 iPad line open; new src/term-name.js (shortTermName moved), CACHE v213->v214; nothing committed. Claims only — verifier owed.
+- 2026-11-26 09:23 handoff written: 🔍 AWAITING VERDICT — 2026-11-26. grep MUTATION: only pre-existing comments, no live mutation. Verifier owed from a fresh session; this session stops.
+- 2026-11-26 09:25 fresh session: row 🔍 AWAITING VERDICT; grep MUTATION re-run; verifier spawning at Opus as FIRST pass.
+- 2026-11-26 09:47 verifier returned: PASS WITH MANUAL CHECKS — 8 ✅, 1 🙋 (iPad portrait drop line), 0 ❌; verify-shell 2221/2221, sweep 52·49·0·3 EXIT=0; CHANGELOG entry owed (draft in result.md). No tick applied — awaiting owner.

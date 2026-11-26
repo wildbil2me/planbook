@@ -1140,7 +1140,9 @@ export function createClassFromForm() {
                    copyTerm() above, never the source's own term objects
     - categories   every category's name and weight, in order, each carrying a fresh k_ id —
                    src/categories.js's copyCategories(), the one-way direction starterCategories()
-                   already runs in
+                   already runs in — with each one's drop lowest (WO-3.71): a year-wide number as a
+                   year-wide number, and per-term counts quarter for quarter under the copy's own
+                   term ids (WO-3.83)
     - letterScale  null — the every-class bands, which is what a fresh class gets too. The work
                    order's own accepted cost: a class with its OWN bands copies onto the every-
                    class bands rather than its source's, and that is the owner's call, not a defect
@@ -1170,7 +1172,12 @@ export function copyClass(id) {
 
   const name = uniqueCopyName(cls.name, doc);
   const terms = termsOf(cls).map(copyTerm);
-  const categories = copyCategories(cls);
+  /* The source's term id → the copy's, by position: copyTerm() mints one fresh id per term, in order,
+     so the two lists pair up index for index. A category's per-term drop counts (WO-3.83) travel by
+     this, quarter for quarter, onto the copy's own ids. */
+  const termIds = {};
+  termsOf(cls).forEach((t, i) => { termIds[t.id] = terms[i].id; });
+  const categories = copyCategories(cls, termIds);
   const copy = {
     id: newId('c'),
     name: name,

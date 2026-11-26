@@ -35,7 +35,7 @@
    below reads this cache and no other, and every older copy under SHELL_PREFIX is deleted — in
    `activate`, and again on each launch (clearOldShells) — which is what makes a deploy replace
    the shell rather than layer on top of it. */
-const CACHE = 'planbook-shell-v213';
+const CACHE = 'planbook-shell-v214';
 
 /* Every cache this worker has ever made is SHELL_PREFIX plus a version. Nothing outside the prefix
    is ever deleted: another cache at this origin is not ours to judge, and IndexedDB, where the
@@ -151,6 +151,10 @@ const SHELL = [
      from src/shell.js, which is exactly as absent offline as a file named in index.html
      (tools/verify/precache.mjs). */
   './src/term-record-view.js',
+  /* WO-3.83. The short name of a term, "Quarter 1" to "Q1", moved out of src/term-record-view.js
+     so the drop-lowest line in the categories editor can label its fields with it too. Imported by
+     both and reached no other way (tools/verify/precache.mjs). */
+  './src/term-name.js',
   /* WO-5.1. The merge-field resolver. No screen imports it yet — the template editor is WO-5.2
      — but src/shell.js pulls it in for the read seam, so it is in the module graph and belongs on
      this list: a module reached only through an import is exactly as absent offline as one named

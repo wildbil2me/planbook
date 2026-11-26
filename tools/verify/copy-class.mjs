@@ -98,7 +98,11 @@ console.log('\n--- copying a class, terms and categories only (WO-1.22) ---');
             { id:'k_wo122_1', name:'Tests', weight:40 },
             { id:'k_wo122_2', name:'Quizzes', weight:25, dropLowest:2 },
             { id:'k_wo122_3', name:'Homework', weight:20, dropLowest:1.5 },
-            { id:'k_wo122_4', name:'Classwork', weight:10, dropLowest:'2' }
+            { id:'k_wo122_4', name:'Classwork', weight:10, dropLowest:'2',
+              /* WO-3.83: per-term counts beside the stray legacy '2' — the map governs. Term A at 1 and
+                 Term D at 3 copy; Term B's 1.5 is not honoured and an orphan key's term is gone, so
+                 neither does. */
+              dropLowestByTerm:{ tm_wo122_1:1, tm_wo122_2:1.5, tm_wo122_4:3, tm_wo122_gone:2 } }
           ],
           letterScale:null, roster:['wo122-s1','wo122-s2'] });
         doc.classes.push({ id:'c_wo122_bal', name:'WO-1.22 Balanced Source', archived:false,
@@ -310,13 +314,36 @@ console.log('\n--- copying a class, terms and categories only (WO-1.22) ---');
       'copy dropLowest by category = ' + JSON.stringify(dropKeys));
     check('WO-3.71: a category with no drop copies with no dropLowest key — neither one absent on the '
       + 'source (Tests) nor one the engine would not honour (Homework 1.5, Classwork \'2\') — and '
-      + 'every copied category holds exactly id, name and weight besides it',
+      + 'every copied category holds exactly id, name and weight besides it (and, since WO-3.83, '
+      + 'Classwork its per-term map)',
       !!copy && copy.categories.length === 4
         && [0, 2, 3].every((i) => !Object.prototype.hasOwnProperty.call(copy.categories[i], 'dropLowest'))
-        && copy.categories.every((k) => JSON.stringify(Object.keys(k).filter((x) => x !== 'dropLowest'))
+        && copy.categories.every((k) => JSON.stringify(Object.keys(k)
+          .filter((x) => x !== 'dropLowest' && x !== 'dropLowestByTerm'))
           === JSON.stringify(['id', 'name', 'weight'])),
       'copy dropLowest by category = ' + JSON.stringify(dropKeys)
         + ', keys = ' + JSON.stringify(copy && copy.categories.map((k) => Object.keys(k))));
+
+    /* WO-3.83: per-term counts copy quarter for quarter, under the COPY's term ids. Classwork's map
+       names Term A at 1 and Term D at 3, a 1.5 under Term B and a key whose term is gone; the copy's
+       map is exactly { its own Term A: 1, its own Term D: 3 } — no source id, no orphan, no 1.5, and
+       the stray legacy '2' beside the source's map not carried, because the map governs. Quizzes, on
+       the legacy number, carries the legacy number and no map. Keys compared in term order, which is
+       the order copyCategories() writes them. */
+    const mapWant = copy && copy.terms.length === 4
+      ? JSON.stringify({ [copy.terms[0].id]: 1, [copy.terms[3].id]: 3 }) : '(no copy)';
+    const mapKeys = copy ? copy.categories.map((k) =>
+      Object.prototype.hasOwnProperty.call(k, 'dropLowestByTerm') ? k.dropLowestByTerm : '(no map)') : [];
+    check('WO-3.83: copying a class carries each quarter\'s drop count to the copy\'s matching quarter under '
+      + 'the copy\'s own term ids — Classwork\'s Term A 1 and Term D 3, and nothing for a 1.5 or a term '
+      + 'that is gone — and carries Quizzes\' legacy 2 as a legacy 2 with no map',
+      !!copy && JSON.stringify(copy.categories[3].dropLowestByTerm) === mapWant
+        && !Object.prototype.hasOwnProperty.call(copy.categories[3], 'dropLowest')
+        && copy.categories[1].dropLowest === 2
+        && !Object.prototype.hasOwnProperty.call(copy.categories[1], 'dropLowestByTerm')
+        && [0, 2].every((i) => !Object.prototype.hasOwnProperty.call(copy.categories[i], 'dropLowestByTerm')),
+      'want Classwork ' + mapWant + ', copy maps by category = ' + JSON.stringify(mapKeys)
+        + ', legacy = ' + JSON.stringify(dropKeys));
 
     check('the open class does not change: it is still the one that was open before the copy',
       after122.openClassId === before122.openClassId && after122.openClassId === 'c_wo122_src',

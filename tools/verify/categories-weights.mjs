@@ -182,13 +182,20 @@ if (!classesBooted || !classSeam || !catSeam) {
   const notBlocked = await evalJs(`(function(){ var m = document.getElementById('categoriesModal');
     return { error: (document.getElementById('categoryError')||{}).textContent,
              disabled: m.querySelectorAll('button[disabled], input[disabled]').length,
-             enabledFields: m.querySelectorAll('input:not([disabled])').length }; })()`);
+             enabledFields: m.querySelectorAll('input:not([disabled])').length,
+             rows: m.querySelectorAll('#categoryList .category-row').length,
+             terms: (function(){ var n = (document.getElementById('categoriesClassName')||{}).textContent;
+               var c = window.planbook.store.getDoc().classes.filter(function(x){ return x.name === n; })[0];
+               return c && Array.isArray(c.terms) ? c.terms.length : -1; })() }; })()`);
   /* `disabled` is reported rather than asserted at zero: the two disabled controls in that panel
      are the first row's ↑ and the last row's ↓, which are the ENDS OF THE LIST and have nothing to
-     do with the total. Every field is asserted live, which is the claim. Nine fields on three rows
-     since WO-3.69: a name, a weight and a drop-lowest count each. */
+     do with the total. Every field is asserted live, which is the claim. On three rows: a name and a
+     weight each, and since WO-3.83 one drop-lowest count per TERM of the class (WO-3.69 drew one per
+     row, and this read 9) — so the expected count is worked from the class's own term list, read off
+     the document, rather than written down as a literal the next term preset would break. */
   check('a wrong total blocks nothing: no error line, and every field still live',
-    notBlocked.error === '' && notBlocked.enabledFields === 9,
+    notBlocked.error === '' && notBlocked.rows === 3 && notBlocked.terms > 0
+      && notBlocked.enabledFields === notBlocked.rows * (2 + notBlocked.terms),
     JSON.stringify(notBlocked) + ' (the disabled pair are the reorder arrows at the ends of the list)');
   /* WO-3.64, the owner's ruling of 2026-10-12: the error line is MOVED, not deleted — it sits
      between the total and the Add row, the place a dialog's messages take above its button. It is

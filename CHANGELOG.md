@@ -13,6 +13,18 @@ records what someone remembered.
 
 ## [Unreleased]
 
+### Drop lowest is set per quarter — 2026-11-26
+
+WO-3.83. `CACHE` v214.
+
+- **Each category in *Categories & weights* now has a *drop lowest* line with one box per quarter**
+  — Q1, Q2, Q3, Q4 — so a category can drop the lowest quiz in one quarter and the lowest two in
+  another.
+- **A count set before this build still applies to every quarter** and shows in every box. Changing
+  one quarter's box leaves the others as they were, so a quarter already keyed into Blackbaud does
+  not move.
+- **Copying a class carries each quarter's count to the copy.**
+
 ### The overdue tone is on by default again — 2026-11-26
 
 WO-2.57. `CACHE` v213.

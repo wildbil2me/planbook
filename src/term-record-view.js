@@ -72,6 +72,8 @@
   shape WORD NUMBER to its initial and the number — "Quarter 1" → "Q1", "Semester 2" → "S2" — and
   uses any other label whole. A DISPLAY abbreviation only: nothing reads meaning out of it, and no
   term is found, compared or filed by it (src/classes.js's header, rule 1).
+  The function lives in src/term-name.js since WO-3.83, so the categories editor's drop-lowest line
+  labels its fields with the same short name this button carries.
 */
 
 import { getDoc } from './store.js';
@@ -94,6 +96,9 @@ import { rosterName } from './roster.js';
 /* How a date reads in this app (WO-3.20). A record's `at` is a local stamp, and its first ten
    characters are the date — src/contact-history.js's idiom, not a new parse. */
 import { shortDate, weekdayShortDate } from './date-text.js';
+/* A term's short name — "Quarter 1" → "Q1" — from the one module that answers it (WO-3.83 moved it
+   out of this file so src/categories.js can import it too without closing a loop). */
+import { shortTermName } from './term-name.js';
 
 const BAR_ID = 'termRecordNag';
 /* The first line's lead carries this id, so the bar's aria-labelledby names its first — most urgent —
@@ -144,13 +149,6 @@ function classById(doc, classId) {
 function longName(term) {
   const label = term && typeof term.label === 'string' ? term.label.trim() : '';
   return label || 'This term';
-}
-
-export function shortTermName(term) {
-  const label = term && typeof term.label === 'string' ? term.label.trim() : '';
-  const shape = /^([A-Za-z])[A-Za-z]*\s+(\d+)$/.exec(label);
-  if (shape) return shape[1].toUpperCase() + shape[2];
-  return label;
 }
 
 function recordLabel(term) {

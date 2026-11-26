@@ -114,7 +114,11 @@
       data-category-field="name|weight|dropLowest" + data-category-id: an input; edits that field
                                       as it is typed, and redraws the running weights total beside
                                       it. dropLowest (WO-3.69) is how many of each student's lowest
-                                      scores the category leaves out; blank or 0 deletes the key
+                                      scores the category leaves out; blank or 0 deletes the key.
+                                      Since WO-3.83 there is one dropLowest field per term, each also
+                                      carrying data-term-id="<termId>", and it writes that term's count
+                                      in dropLowestByTerm — the first edit on a category still on the
+                                      year-wide number converts it, in the same update()
       data-grading-mode="weighted|points" the categories editor's mode control (WO-3.31). The pill
                                       that is the class's current mode does nothing; the other one
                                       opens the confirmation, which writes nothing until its button

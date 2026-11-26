@@ -1238,8 +1238,22 @@ button, .cls-tab, .q-btn, .pill, .modal-close, .hdr-icon-btn, .batch-btn, .class
    is that panel's grammar, and "across the last" is the same kind of word. Narrower than the weight
    because the number is one digit in practice. Its own classes rather than `.category-weight`'s,
    because src/grading-mode.js disables every `.category-weight` in a points class and this field
-   stays live in both modes (the owner's ruling 3). */
-.category-drop-field { display: flex; align-items: center; gap: 4px; flex: 0 0 auto; }
+   stays live in both modes (the owner's ruling 3).
+   ONE FIELD PER TERM, ON A LINE OF ITS OWN (WO-3.83), lifted from design/mockups/proposed-drop-terms.css
+   § DROP BY TERM. `flex-basis: 100%` is what puts the line under the row's first line rather than
+   beside the arrows: `.category-row` already wraps, so a full-width child always starts a line of its
+   own, and the line wraps too, so a four-quarter class on a portrait iPad drops its last pair to a
+   second line rather than overflowing. Each term's short name and its field are one flex item — a
+   <label>, so tapping "Q3" focuses Q3's field — so "Q3" can never wrap away from the number it
+   labels, the reason `.category-weight-field` keeps its "%" beside its field. WO-3.69's
+   `.category-drop-field` wrapper had no use once the line existed and is gone. */
+.category-drop-terms {
+  flex: 1 1 100%;
+  display: flex; align-items: center; flex-wrap: wrap; gap: 6px 10px;
+  padding-left: 2px;
+}
+.category-drop-term { display: flex; align-items: center; gap: 4px; }
+.category-drop-term-name { font-size: 11px; font-weight: 700; color: #6b7a8d; }
 .category-drop-before { font-size: 11px; color: #8a9bb0; }
 .category-drop {
   width: 48px; text-align: center; padding: 4px 6px;
@@ -2411,9 +2425,14 @@ a.class-action-btn[aria-disabled="true"] { opacity: 0.45; cursor: not-allowed; }
   .category-weight-unit { font-size: 14px; }
   /* The drop-lowest field (WO-3.69), in the same pass that adds it: a 44px floor on the field, its
      vertical padding zeroed for the `.search-box` reason above, and the connective a step larger. */
-  .category-drop-field { gap: 6px; }
   .category-drop { min-height: 44px; min-width: 52px; font-size: 14px; padding: 0 6px; }
   .category-drop-before { font-size: 12px; }
+  /* The per-term line (WO-3.83), in the same pass that adds it. The fields are `.category-drop` and
+     carry the 44px floor above; these are spacing and a text size — the gaps widen so four fields side
+     by side are not one mis-tap apart, and the term name a step larger, as the connective is. */
+  .category-drop-terms { gap: 8px 12px; }
+  .category-drop-term { gap: 6px; }
+  .category-drop-term-name { font-size: 12px; }
   .category-row-actions { gap: 8px; }
   .category-actions { gap: 10px; }
   /* Text, not targets — a badge and a standing line. Named here for the size bump only, exactly as

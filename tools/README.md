@@ -1360,7 +1360,7 @@ purpose:** the other two are safe by luck of naming (`data-attendance-record-pri
 `data-attendance-print`), so a detail-only check would have re-asserted an accident, and the fourth
 print surface Phase 4 and Phase 6 want is the one this is really for.
 
-**The harness holds 2205 `check()` call sites**, and that is the number `tools/wo-sweep.mjs`
+**The harness holds 2216 `check()` call sites**, and that is the number `tools/wo-sweep.mjs`
 asserts on every run — the sentence you are reading is the one it greps for, so rewording it turns the
 sweep red rather than turning the check off. **Recompute it with the sweep, never by arithmetic:**
 `node tools/wo-sweep.mjs | grep 'call-site'` prints the count it just took, and the executed count in
@@ -3277,6 +3277,20 @@ the one failure is WO-3.54's right-alignment check reading `justify-content` as 
 update of 2026-11-21. Recorded in `TESTING.md` § WO-2.57 and not repaired there. **WO-3.82 repaired
 it** (`c2da31a`), and the verifier's run of 2026-11-26 over WO-2.57's tree finished `2211 checks ·
 2211 passed · 0 failed`, exit 0 — 2205 call sites, 2211 executed.
+
+**WO-3.83 moved it from 2205 to 2216, and the executed count from 2211 to 2221 — eleven sites, ten
+results, no new file.** Ten sites are in `verify/drop-lowest.mjs`, in a block after WO-3.69's
+points-mode check and in the coarse-pointer section: Q1 at 1 and Q2 at 2 graded per term, the legacy
+number across both terms, both keys and malformed keys, a legacy backup restored through the real
+confirm, the fields' short names and accessible names, the conversion in one save, blank and 0 deleting
+keys and the map, the refusal of 1.5 and -1, and a four-quarter line measured at 1024 landscape and 768
+portrait — that last an `if (!coarse)` / `else` pair, so two sites and one result. The eleventh is in
+`verify/copy-class.mjs`, beside WO-3.71's checks: a per-term map copied quarter for quarter under the
+copy's term ids. Three existing sites changed without moving the count: WO-3.69's editor check reads
+the map its field now writes, WO-3.71's key check allows `dropLowestByTerm`, and
+`verify/categories-weights.mjs`'s *a wrong total blocks nothing* works its field count out from the
+class's terms instead of the literal 9. Full run: `2221 checks · 2221 passed · 0 failed · 0 skipped`,
+72,627 lines, 32.7 lines per check, 1215s, exit 0, 2026-11-26 on the real clock.
 
 Its allowlist is written down at the check: the definition of `check()` in the entry file is not a
 call, the `else check(` sites in the harness — grep them, there are exactly two, both in

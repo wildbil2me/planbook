@@ -1,4 +1,4 @@
-/* drop-lowest.mjs — a category can drop each student's lowest N scores (WO-3.69)
+/* drop-lowest.mjs — a category can drop each student's lowest N scores (WO-3.69), per quarter (WO-3.83)
  *
  * A category may carry `dropLowest`, and the grade engine leaves each student's lowest N scored cells
  * in it out of the grade. Nothing is written to a cell: the engine decides at read time, and
@@ -56,6 +56,13 @@
  * The section plants its own class, reloads at its head, under a coarse pointer and at its foot,
  * restores this run's own year over itself once, takes the class back out, and hands the page back
  * at 1280x900 with touch off and presentation mode where it found it.
+ *
+ * SINCE WO-3.83 the count is per term. After the editor check the class gains *Quarter 2*, every
+ * first-term assignment cloned into it with the same scores, so the table above holds for both terms:
+ * a term dropping 1 is DROP1's, a term dropping 2 is DROP2's. That block grades Q1 at 1 and Q2 at 2,
+ * the legacy number across both, both keys at once and malformed ones; restores a legacy backup;
+ * converts it from the editor; refuses a fraction and a negative; and adds Quarters 3 and 4 so the
+ * coarse-pointer section measures a four-quarter line, landscape and portrait.
  *
  * WHAT IS NOT HERE AND IS OWED TO A HUMAN: whether the *Drop lowest* field and a dropped cell READ
  * clearly on the iPad. Computed style proves the strike and the tag are drawn and the field is 44px;
@@ -439,11 +446,16 @@ check('WO-3.69, ruling 5: *A run of low scores* still counts Fred\'s dropped Qui
   JSON.stringify(said.run));
 
 /* ── THE EDITOR'S FIELD ── blank and 0 delete the key, a whole number writes it, anything else writes
-   nothing and says why; and it stays live in a points class, where the weights grey out. */
+   nothing and says why; and it stays live in a points class, where the weights grey out.
+   SINCE WO-3.83 the field is one per term and writes the term's count into `dropLowestByTerm`, so on
+   this one-term class the first whole number converts the legacy `dropLowest: 1` into a map holding
+   only this term, and blank or 0 then empties the map and deletes it — leaving neither key. `cat()`
+   reads both keys, so a build that left `dropLowest` behind beside the map cannot pass. */
 const cat = () => evalJs(`(async function(){ await window.planbook.store.flush();
   var cls = window.planbook.store.getDoc().classes.filter(function(c){ return c.id === '${CLS}'; })[0];
   var q = cls.categories.filter(function(k){ return k.id === '${QUIZ}'; })[0];
-  return JSON.stringify({ has: Object.prototype.hasOwnProperty.call(q, 'dropLowest'), n: q.dropLowest === undefined ? null : q.dropLowest }); })()`);
+  return JSON.stringify({ has: Object.prototype.hasOwnProperty.call(q, 'dropLowest'), n: q.dropLowest === undefined ? null : q.dropLowest,
+    map: Object.prototype.hasOwnProperty.call(q, 'dropLowestByTerm') ? q.dropLowestByTerm : null }); })()`);
 const typeDrop = (value) => evalJs(`(function(){
   var f = document.querySelector('#categoryList .category-drop[data-category-id="${QUIZ}"]');
   if (!f) return 0; f.value = ${JSON.stringify(value)}; f.dispatchEvent(new Event('input', { bubbles:true })); return 1; })()`);
@@ -472,12 +484,13 @@ await typeDrop('1'); await sleep(120);
 const at1 = await cat();
 check('WO-3.69: the categories editor\'s *Drop lowest* field shows 1 on Quizzes and blank on Tests; typing 2 '
   + 'writes 2 and the grid behind it moves to the dropLowest-2 cells; blank and 0 DELETE the key; 1.5 writes '
-  + 'nothing and says why; 1 writes 1',
+  + 'nothing and says why; 1 writes 1 — since WO-3.83 as this term\'s key in `dropLowestByTerm`, the legacy '
+  + '`dropLowest` gone from the first write, and blank or 0 deleting the emptied map too',
   field0.quiz === '1' && field0.test === '' && field0.placeholder === '0' && /lowest scores in Quizzes/.test(field0.label)
-    && at2.doc === '{"has":true,"n":2}' && at2.grid.dropped === DROP2
-    && atBlank === '{"has":false,"n":null}' && atZero === '{"has":false,"n":null}'
-    && atHalf.doc === '{"has":true,"n":2}' && /whole number/.test(atHalf.error)
-    && at1 === '{"has":true,"n":1}',
+    && at2.doc === '{"has":false,"n":null,"map":{"' + TERM + '":2}}' && at2.grid.dropped === DROP2
+    && atBlank === '{"has":false,"n":null,"map":null}' && atZero === '{"has":false,"n":null,"map":null}'
+    && atHalf.doc === '{"has":false,"n":null,"map":{"' + TERM + '":2}}' && /whole number/.test(atHalf.error)
+    && at1 === '{"has":false,"n":null,"map":{"' + TERM + '":1}}',
   JSON.stringify({ field0: field0, at2: at2, atBlank: atBlank, atZero: atZero, atHalf: atHalf, at1: at1 }));
 await evalJs(`(async function(){ var p = window.planbook, s = p.store;
   p.closeModal('categoriesModal');
@@ -496,6 +509,225 @@ await evalJs(`(async function(){ var p = window.planbook, s = p.store;
 check('WO-3.69, ruling 3: in a class graded on total points the *Drop lowest* field stays live while the '
   + 'weights grey out', pointsField.drop === false && pointsField.weight === true && pointsField.value === '1',
   JSON.stringify(pointsField));
+
+/* ══ WO-3.83 — DROP LOWEST IS SET PER QUARTER ══
+   The same class gains a second term, *Quarter 2* — which the editor shortens to "Q2" while the first
+   term's label is already "Q1" — and every assignment of the first term is cloned into it with the same
+   scores, ids `a369-2…` so the fixture's own clean-up takes them out. So the hand table above is the
+   hand table for BOTH terms: wherever a term drops 1 its cells and figures are DROP1's, and wherever it
+   drops 2 they are DROP2's. The Quizzes fractions at drop 2, worked from the same table (Ben keeps q4,
+   Cy q3 and q4, Dee q1 and q2, Eve her best as at drop 1, Fred q1 q2 q3):
+     Ada 19/30 · Ben 9/10 · Cy 18/20 · Dee 27/30 · Eve 8/20 · Fred 32/40
+   Quizzes goes back to the legacy `dropLowest: 1` first — the editor check above left it a map. */
+const TERM2 = 'tm383';
+const A2 = {};
+Object.keys(A).forEach((k) => { A2[k] = 'a369-2' + k; });
+const QUIZ_AT1 = { ada: [25, 40], ben: [16, 20], cy: [25, 30], dee: [32, 40], eve: [8, 20], fred: [36, 50] };
+const QUIZ_AT2 = { ada: [19, 30], ben: [9, 10], cy: [18, 20], dee: [27, 30], eve: [8, 20], fred: [32, 40] };
+const plant383 = await evalJs(`(async function(){
+  var s = window.planbook.store, A = ${JSON.stringify(A)}, A2 = ${JSON.stringify(A2)};
+  s.update(function(doc){
+    var cls = doc.classes.filter(function(c){ return c.id === '${CLS}'; })[0];
+    cls.terms.push({ id:'${TERM2}', label:'Quarter 2', start:'${nodeDaysFromToday(61)}', end:'${nodeDaysFromToday(150)}' });
+    var quiz = cls.categories.filter(function(k){ return k.id === '${QUIZ}'; })[0];
+    delete quiz.dropLowestByTerm; quiz.dropLowest = 1;
+    Object.keys(A).forEach(function(k){
+      var a = doc.assignments.filter(function(x){ return x.id === A[k]; })[0];
+      var b = JSON.parse(JSON.stringify(a)); b.id = A2[k]; b.termId = '${TERM2}';
+      doc.assignments.push(b);
+      if (doc.scores[A[k]]) doc.scores[A2[k]] = JSON.parse(JSON.stringify(doc.scores[A[k]]));
+    });
+  });
+  await s.flush();
+  var cls = s.getDoc().classes.filter(function(c){ return c.id === '${CLS}'; })[0];
+  return { terms: cls.terms.length, work: s.getDoc().assignments.filter(function(a){ return a.termId === '${TERM2}'; }).length }; })()`);
+
+/* The engine over a CLONE of the live document with Quizzes' two drop keys set as given (null deletes
+   one; `asIs` leaves both exactly as the live document holds them) — both terms read, every dropped
+   cell named by its first-term id so DROP1 and DROP2 compare. */
+const engine383 = (legacy, map, asIs) => evalJs(`(function(){
+  var p = window.planbook, g = p.gradeEngine, d = JSON.parse(JSON.stringify(p.store.getDoc()));
+  var cls = d.classes.filter(function(c){ return c.id === '${CLS}'; })[0];
+  var quiz = cls.categories.filter(function(k){ return k.id === '${QUIZ}'; })[0];
+  if (!${asIs ? 'true' : 'false'}) { delete quiz.dropLowest; delete quiz.dropLowestByTerm; }
+  if (${JSON.stringify(legacy)} !== null) quiz.dropLowest = ${JSON.stringify(legacy)};
+  if (${JSON.stringify(map)} !== null) quiz.dropLowestByTerm = ${JSON.stringify(map)};
+  var S = ${JSON.stringify(S)}, A = ${JSON.stringify(A)}, A2 = ${JSON.stringify(A2)}, out = {};
+  ['${TERM}', '${TERM2}'].forEach(function(t){
+    var ids = t === '${TERM}' ? A : A2, dropped = [], quizzes = {};
+    Object.keys(S).forEach(function(s){ Object.keys(ids).forEach(function(a){
+      if (g.isDropped(d, cls, t, S[s], ids[a])) dropped.push(A[a] + '/' + S[s]); });
+      var r = g.categoryResult(d, cls, t, '${QUIZ}', S[s]); quizzes[s] = [r.earned, r.possible]; });
+    out[t] = { pct: g.classGrade(d, cls, t, S.ada).percentage, dropped: JSON.stringify(dropped.sort()),
+      quizzes: JSON.stringify(quizzes) };
+  });
+  return out; })()`);
+const termIs = (r, dropped, quizzes, pct) => !!r && r.dropped === dropped && r.quizzes === JSON.stringify(quizzes)
+  && near(r.pct, pct);
+
+const perTerm = await engine383(null, { [TERM]: 1, [TERM2]: 2 });
+check('WO-3.83: a category whose quarters carry different counts drops each quarter\'s own lowest N — with '
+  + 'Q1 at 1 and Q2 at 2, isDropped() names the hand table\'s six cells in Q1 and its eleven in Q2, each '
+  + 'student\'s Quizzes fraction leaves out one score in Q1 and two in Q2, and Ada\'s grade is 71.25% in Q1 '
+  + 'and 71.6666…% in Q2',
+  plant383.terms === 2 && plant383.work === Object.keys(A).length
+    && termIs(perTerm[TERM], DROP1, QUIZ_AT1, 71.25) && termIs(perTerm[TERM2], DROP2, QUIZ_AT2, 71.66666666666667),
+  JSON.stringify({ plant: plant383, q1: perTerm[TERM], q2: perTerm[TERM2] }));
+
+const legacy383 = await engine383(1, null);
+check('WO-3.83: a category on the legacy `dropLowest: 1` and no map drops one in EVERY term — the hand '
+  + 'table\'s six cells and Ada at 71.25% in Q1 and in Q2 alike, as an earlier build graded it',
+  termIs(legacy383[TERM], DROP1, QUIZ_AT1, 71.25) && termIs(legacy383[TERM2], DROP1, QUIZ_AT1, 71.25),
+  JSON.stringify(legacy383));
+
+const both383 = await engine383(1, { [TERM2]: 2, tm_gone: 3 });
+const bad383 = await engine383(2, { [TERM]: 1.5, [TERM2]: '2' });
+const notMap383 = await engine383(1, [2, 2]);
+check('WO-3.83: where a category carries both keys the map governs — legacy 1 beside a map naming only Q2 '
+  + 'at 2 drops nothing in Q1 (Ada 69.1666…%) and two in Q2, an orphan key is read by nothing; a 1.5 or a '
+  + '\'2\' under a term drops nothing there (WO-3.71\'s rule per key, the legacy 2 beside them ignored); and a '
+  + 'map that is not an object is no map, so the legacy 1 applies to both terms',
+  !!both383[TERM] && both383[TERM].dropped === '[]' && near(both383[TERM].pct, 69.16666666666667)
+    && termIs(both383[TERM2], DROP2, QUIZ_AT2, 71.66666666666667)
+    && !!bad383[TERM] && bad383[TERM].dropped === '[]' && bad383[TERM2].dropped === '[]'
+    && termIs(notMap383[TERM], DROP1, QUIZ_AT1, 71.25) && termIs(notMap383[TERM2], DROP1, QUIZ_AT1, 71.25),
+  JSON.stringify({ both: both383, malformed: bad383, notMap: notMap383 }));
+
+/* ── A document an earlier build wrote: legacy `dropLowest: 1`, two terms, through a backup ──
+   The live year as it stands IS that document — the shape an earlier build writes, at the same
+   SCHEMA_VERSION — so it is written by the backup module, restored through the real confirm, and read
+   back: nothing migrated on load, both terms grade as before, and the editor shows 1 in both fields. */
+const legacyFile = await evalJs(`(async function(){
+  var b = window.planbook.backup, built = await b.buildBackup();
+  return { text: built.text, legacy: /"dropLowest": ?1(?![0-9])/.test(built.text), map: built.text.indexOf('dropLowestByTerm') !== -1 }; })()`);
+await evalJs(`(async function(){
+  await window.planbook.backup.restoreFromText(${JSON.stringify(legacyFile.text)}, 'Planbook wo383.json'); return 1; })()`);
+await clickSel('[data-backup-confirm]');
+await sleep(600);
+await evalJs(`(function(){ var c = window.planbook.classes; c.selectClass('${CLS}'); c.selectTerm('${TERM}');
+  c.refreshClassBar(); return 1; })()`);
+const afterRestore = await cat();
+const restoredGrades = await engine383(null, null, true);
+const liveGrades = await evalJs(`(function(){
+  var p = window.planbook, g = p.gradeEngine, d = p.store.getDoc();
+  var cls = d.classes.filter(function(c){ return c.id === '${CLS}'; })[0];
+  return [g.classGrade(d, cls, '${TERM}', '${S.ada}').percentage, g.classGrade(d, cls, '${TERM2}', '${S.ada}').percentage]; })()`);
+const fieldsRead = () => evalJs(`(function(){
+  var out = {};
+  document.querySelectorAll('#categoryList .category-drop').forEach(function(f){
+    var pair = f.closest('.category-drop-term'), name = pair ? pair.querySelector('.category-drop-term-name') : null;
+    out[f.getAttribute('data-category-id') + '@' + f.getAttribute('data-term-id')] = { value: f.value,
+      name: name ? name.textContent : null, label: f.getAttribute('aria-label') || '',
+      field: f.getAttribute('data-category-field'), mode: f.getAttribute('inputmode'), type: f.type };
+  });
+  return out; })()`);
+await openEditor();
+await sleep(200);
+const fields383 = await fieldsRead();
+const fq1 = fields383[QUIZ + '@' + TERM], fq2 = fields383[QUIZ + '@' + TERM2];
+const ft1 = fields383[TEST + '@' + TERM], ft2 = fields383[TEST + '@' + TERM2];
+check('WO-3.83: a backup holding the legacy `dropLowest: 1` and no map restores through the real confirm with '
+  + 'the key exactly as it was — nothing migrated on load — grades Ada 71.25% in both terms, and the editor '
+  + 'shows 1 in Quizzes\' Q1 and Q2 fields and blank in both of Tests\'',
+  legacyFile.legacy && !legacyFile.map && afterRestore === '{"has":true,"n":1,"map":null}'
+    && near(liveGrades[0], 71.25) && near(liveGrades[1], 71.25)
+    && termIs(restoredGrades[TERM], DROP1, QUIZ_AT1, 71.25) && termIs(restoredGrades[TERM2], DROP1, QUIZ_AT1, 71.25)
+    && Object.keys(fields383).length === 4 && !!fq1 && fq1.value === '1' && !!fq2 && fq2.value === '1'
+    && !!ft1 && ft1.value === '' && !!ft2 && ft2.value === '',
+  JSON.stringify({ file: { legacy: legacyFile.legacy, map: legacyFile.map }, afterRestore: afterRestore,
+    liveGrades: liveGrades, fields: fields383 }));
+check('WO-3.83: each term\'s field is labelled with the term\'s short name — "Q1" as typed, "Quarter 2" '
+  + 'shortened to "Q2" — carries data-category-field="dropLowest" and its data-term-id, takes the numeric '
+  + 'keypad, and its accessible name says the category, the term in full and the class',
+  !!fq1 && fq1.name === 'Q1' && !!fq2 && fq2.name === 'Q2' && fq2.field === 'dropLowest'
+    && fq2.mode === 'numeric' && fq2.type === 'number'
+    && /lowest scores in Quizzes /.test(fq2.label) && / in Quarter 2 of WO-3\.69 Drop lowest /.test(fq2.label)
+    && / in Q1 of WO-3\.69 Drop lowest /.test(fq1.label) && /lowest scores in Tests /.test(ft2.label),
+  JSON.stringify({ q1: fq1, q2: fq2, t2: ft2 }));
+
+/* ── THE CONVERSION ── typed into one term's field on the legacy category. */
+const field383 = (catId, termId) => '#categoryList .category-drop[data-category-id="' + catId + '"][data-term-id="' + termId + '"]';
+const typeTerm = (catId, termId, value) => evalJs(`(function(){
+  var f = document.querySelector(${JSON.stringify(field383(catId, termId))});
+  if (!f) return null; f.value = ${JSON.stringify(value)}; f.dispatchEvent(new Event('input', { bubbles:true }));
+  var cls = window.planbook.store.getDoc().classes.filter(function(c){ return c.id === '${CLS}'; })[0];
+  var q = cls.categories.filter(function(k){ return k.id === '${catId}'; })[0];
+  return JSON.stringify({ has: Object.prototype.hasOwnProperty.call(q, 'dropLowest'), n: q.dropLowest === undefined ? null : q.dropLowest,
+    map: Object.prototype.hasOwnProperty.call(q, 'dropLowestByTerm') ? q.dropLowestByTerm : null }); })()`);
+const revNow = () => evalJs('(async function(){ await window.planbook.store.flush(); return window.planbook.store.getDoc().rev; })()');
+const adaBoth = () => evalJs(`(function(){
+  var p = window.planbook, g = p.gradeEngine, d = p.store.getDoc();
+  var cls = d.classes.filter(function(c){ return c.id === '${CLS}'; })[0];
+  return [g.classGrade(d, cls, '${TERM}', '${S.ada}').percentage, g.classGrade(d, cls, '${TERM2}', '${S.ada}').percentage]; })()`);
+
+const revSame0 = await revNow();
+const same = await typeTerm(QUIZ, TERM2, '1');
+const revSame1 = await revNow();
+const conv = { rev0: await revNow(), before: await adaBoth() };
+conv.sync = await typeTerm(QUIZ, TERM2, '2');
+conv.rev1 = await revNow();
+conv.doc = await cat();
+conv.after = await adaBoth();
+conv.tests = await evalJs(`(function(){ var cls = window.planbook.store.getDoc().classes.filter(function(c){ return c.id === '${CLS}'; })[0];
+  var t = cls.categories.filter(function(k){ return k.id === '${TEST}'; })[0]; return Object.keys(t).sort().join(','); })()`);
+const q1q2 = JSON.stringify({ [TERM]: 1, [TERM2]: 2 });
+check('WO-3.83: typing 2 into Quizzes\' Q2 field on the legacy category converts it in a single save — already '
+  + 'whole when the input event returns, rev up by exactly one after the flush — writing Q1 at 1 and Q2 at 2 and '
+  + 'removing `dropLowest`; Ada\'s Q1 grade stays 71.25% and her Q2 moves to 71.6666…%, and Tests is untouched. '
+  + 'Typing the 1 it already showed wrote nothing at all, converting nothing',
+  same === '{"has":true,"n":1,"map":null}' && revSame1 === revSame0
+    && conv.sync === '{"has":false,"n":null,"map":' + q1q2 + '}' && conv.doc === conv.sync
+    && conv.rev1 === conv.rev0 + 1
+    && near(conv.before[0], 71.25) && near(conv.before[1], 71.25)
+    && near(conv.after[0], 71.25) && near(conv.after[1], 71.66666666666667)
+    && conv.tests === 'id,name,weight',
+  JSON.stringify({ same: same, revSame: [revSame0, revSame1], conv: conv }));
+
+await typeTerm(QUIZ, TERM2, ''); await sleep(60);
+const clearQ2 = await cat();
+await typeTerm(QUIZ, TERM, '0'); await sleep(60);
+const clearQ1 = await cat();
+const gradesClear = await adaBoth();
+check('WO-3.83: blank in Q2 removes Q2\'s key and leaves Q1\'s, and 0 in Q1 then removes the last key and the '
+  + 'map with it — no 0 written, no `dropLowest` put back — and both terms grade with nothing dropped, Ada at '
+  + '69.1666…%',
+  clearQ2 === '{"has":false,"n":null,"map":{"' + TERM + '":1}}' && clearQ1 === '{"has":false,"n":null,"map":null}'
+    && near(gradesClear[0], 69.16666666666667) && near(gradesClear[1], 69.16666666666667),
+  JSON.stringify({ clearQ2: clearQ2, clearQ1: clearQ1, grades: gradesClear }));
+
+/* ── THE REFUSAL ── a fraction and a negative in a term's field. */
+await typeTerm(QUIZ, TERM2, '2'); await sleep(60);
+const before383 = await cat();
+const errorNow = () => evalJs(`(function(){ var e = document.getElementById('categoryError');
+  return e ? { text: e.textContent, shown: !e.classList.contains('hidden') } : null; })()`);
+await typeTerm(QUIZ, TERM2, '1.5'); await sleep(60);
+const half383 = { doc: await cat(), error: await errorNow() };
+await typeTerm(QUIZ, TERM2, '2'); await sleep(60);
+const cleared383 = await errorNow();
+await typeTerm(QUIZ, TERM2, '-1'); await sleep(60);
+const neg383 = { doc: await cat(), error: await errorNow() };
+check('WO-3.83: 1.5 or -1 in Quizzes\' Q2 field writes nothing — the map still Q2 at 2 — and the panel\'s error '
+  + 'line says a whole number is wanted, naming the category and the term: "in Quizzes in Q2"; a whole number '
+  + 'typed between them clears the line',
+  before383 === '{"has":false,"n":null,"map":{"' + TERM2 + '":2}}'
+    && half383.doc === before383 && neg383.doc === before383
+    && !!half383.error && half383.error.shown && /whole number/.test(half383.error.text)
+    && /in Quizzes in Q2, 2 the lowest two/.test(half383.error.text)
+    && !!neg383.error && neg383.error.shown && /in Quizzes in Q2/.test(neg383.error.text)
+    && !!cleared383 && !cleared383.shown,
+  JSON.stringify({ before: before383, half: half383, cleared: cleared383, neg: neg383 }));
+
+/* Two more quarters for the coarse-pointer section below, so it measures a four-quarter line — and
+   Quizzes back on the legacy `dropLowest: 1`, because that section's WO-3.69 check reads Ada's Quiz 2
+   in the first term as dropped, and the refusal above left the first term with no key. */
+await evalJs(`(async function(){ var p = window.planbook, s = p.store;
+  p.closeModal('categoriesModal');
+  s.update(function(doc){ var cls = doc.classes.filter(function(c){ return c.id === '${CLS}'; })[0];
+    cls.terms.push({ id:'tm383c', label:'Quarter 3', start:'${nodeDaysFromToday(151)}', end:'${nodeDaysFromToday(240)}' },
+      { id:'tm383d', label:'Quarter 4', start:'${nodeDaysFromToday(241)}', end:'${nodeDaysFromToday(330)}' });
+    var quiz = cls.categories.filter(function(k){ return k.id === '${QUIZ}'; })[0];
+    delete quiz.dropLowestByTerm; quiz.dropLowest = 1; });
+  await s.flush(); return 1; })()`);
 
 /* ── THE COARSE POINTER ── the field at 44px, and the dropped cell still struck and tagged. ── */
 await flush();
@@ -516,7 +748,50 @@ await sleep(200);
 const bigField = await evalJs(`(function(){
   var f = document.querySelector('#categoryList .category-drop[data-category-id="${QUIZ}"]');
   var r = f ? f.getBoundingClientRect() : null; return r ? { h: r.height, w: r.width } : null; })()`);
+/* WO-3.83: the whole per-term line, measured rather than one field of it — every field of every row,
+   each pair's short name on the same line as its field, the line under the row's first line, and
+   nothing past the row's right edge. Read here at 1024 landscape and again below at 768 portrait. */
+const LINE_READ = `(function(){
+  var rows = document.querySelectorAll('#categoryList .category-row'), out = { rows: 0, fields: [], bad: [] };
+  rows.forEach(function(row){
+    var line = row.querySelector('.category-drop-terms'), name = row.querySelector('.category-name-input');
+    if (!line || !name) { out.bad.push('a row with no drop line'); return; }
+    out.rows += 1;
+    var rr = row.getBoundingClientRect(), lr = line.getBoundingClientRect(), nr = name.getBoundingClientRect();
+    if (lr.top < nr.bottom) out.bad.push('line not under the name: ' + lr.top + ' < ' + nr.bottom);
+    var tops = {};
+    line.querySelectorAll('.category-drop-term').forEach(function(pair){
+      var f = pair.querySelector('.category-drop'), t = pair.querySelector('.category-drop-term-name');
+      var fr = f.getBoundingClientRect(), tr = t.getBoundingClientRect(), mid = (tr.top + tr.bottom) / 2;
+      out.fields.push({ h: fr.height, w: fr.width });
+      tops[Math.round(fr.top)] = 1;
+      if (mid < fr.top || mid > fr.bottom) out.bad.push(t.textContent + ' wrapped away from its field');
+      if (fr.right > rr.right + 0.5) out.bad.push(t.textContent + ' past the row edge: ' + fr.right + ' > ' + rr.right);
+    });
+    out.lines = Math.max(out.lines || 0, Object.keys(tops).length);
+  });
+  return out; })()`;
+const landscape383 = await evalJs(LINE_READ);
 await evalJs("(function(){ window.planbook.closeModal('categoriesModal'); return 1; })()");
+await send('Emulation.setDeviceMetricsOverride', { width: 768, height: 1024, deviceScaleFactor: 2, mobile: true });
+await sleep(200);
+await openEditor();
+await sleep(200);
+const portrait383 = await evalJs(LINE_READ);
+await evalJs("(function(){ window.planbook.closeModal('categoriesModal'); return 1; })()");
+const thumbs = (m) => !!m && m.rows === 2 && m.fields.length === 8 && m.bad.length === 0
+  && m.fields.every((x) => x.h >= 44 && x.w >= 44);
+if (!coarse) {
+  check('WO-3.83: the per-term drop line under a coarse pointer', false,
+    'the emulated pointer is not coarse, so nothing below it was measured (tools/README.md trap 3)');
+} else {
+  check('WO-3.83: under an emulated coarse pointer a four-quarter class\'s drop line holds all eight fields of its '
+    + 'two categories at 44px or more, sits under each row\'s first line, keeps every short name on its field\'s '
+    + 'line and runs past no row\'s edge — at 1024 landscape and at 768 portrait. Whether it READS cleanly on the '
+    + 'iPad is TESTING.md\'s 👤 line',
+    thumbs(landscape383) && thumbs(portrait383),
+    JSON.stringify({ landscape: landscape383, portrait: portrait383 }));
+}
 if (!coarse) {
   check('WO-3.69: the drop field and the dropped cell under a coarse pointer', false,
     'the emulated pointer is not coarse, so nothing below it was measured (tools/README.md trap 3)');
@@ -540,7 +815,7 @@ await evalJs(INSTALL_WALKER);
    searched for the word: it must not be there at all. It parses, restores through the real confirm,
    and the grid grades every student exactly as the hand table's no-drop column, with nothing marked. */
 await evalJs(`(async function(){ var s = window.planbook.store;
-  s.update(function(doc){ doc.classes.forEach(function(c){ if (c.id === '${CLS}') (c.categories || []).forEach(function(k){ delete k.dropLowest; }); }); });
+  s.update(function(doc){ doc.classes.forEach(function(c){ if (c.id === '${CLS}') (c.categories || []).forEach(function(k){ delete k.dropLowest; delete k.dropLowestByTerm; }); }); });
   await s.flush(); return 1; })()`);
 const file = await evalJs(`(async function(){
   var b = window.planbook.backup, built = await b.buildBackup();

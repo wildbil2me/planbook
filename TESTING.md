@@ -21580,6 +21580,169 @@ and it is named here rather than changed.
 - `TESTING.md`: this section.
 - `src/assignments.css`: mutated and reverted, no net change.
 
+### WO-3.83 — drop lowest is set per quarter
+
+**What was built.** The drop count moves from one number per category to one per term, and how a
+drop is chosen does not change.
+- **Engine.** `src/grade-engine.js` `dropCountOf(category, termId)` reads `dropLowestByTerm[termId]`
+  where the category has a map, and the legacy `dropLowest` only where it has none. WO-3.71's
+  malformed-value rule applies to each key. `categoryWalk()` passes its `termId`.
+- **Editor.** `src/categories.js` `honouredDrop(cat, termId)` changed in step, with the same
+  `dropMapOf()` test. A second line, `.category-drop-terms`, sits under each category row with one
+  `.category-drop` field per term. Each field carries `data-category-field="dropLowest"` and
+  `data-term-id`, and sits behind `shortTermName()`. `dropChanges()` and `writeDrop()` do the
+  conversion inside one `update()`. The refusal now names the term.
+- **Short term name.** `shortTermName()` moved, unchanged, from `src/term-record-view.js` to a new
+  `src/term-name.js` that imports nothing. `src/categories.js` importing it from
+  `term-record-view.js` would have closed a loop through `src/classes.js` (`wo-sweep.mjs` § 33).
+- **Copy.** `copyCategories(cls, termIds)` takes the old-id → new-id pairs that `copyClass()` now
+  builds from its two term lists.
+- **Styles.** `src/shell.css` lifts § DROP BY TERM and its coarse-pointer spacing. WO-3.69's
+  `.category-drop-field` wrapper is deleted.
+- **Service worker.** `sw.js` adds `./src/term-name.js` to `SHELL`, and `CACHE` goes from
+  `planbook-shell-v213` to `v214`.
+
+**Premise, checked first.** The engine already chose its drop per term before this work order.
+`categoryWalk(doc, cls, termId, …)` builds its candidates from `assignmentsFor(doc, cls, termId,
+categoryId)`, and both `categoryResult()` and `isDropped()` go through it. Only N was year-wide.
+`grep -rn dropLowest src tools/verify` at dispatch:
+- **Read the count:** `dropCountOf()` (`src/grade-engine.js`) and `honouredDrop()`
+  (`src/categories.js`, behind `copyCategories()` and `dropShown()`).
+- **Write the count:** only `editCategoryField()` in `src/categories.js`.
+- **Other `src/` hits:** `src/shell.js`'s hook comment, which is prose.
+- **Read only `isDropped()`:** `src/scores.js`, `src/grades-report.js` and `src/detail.js`.
+  `src/signals.js` deliberately asks neither (ruling 5).
+- **Harness fixtures that write a legacy `dropLowest` directly:** `tools/verify/term-record.mjs`,
+  `excused-report.mjs`, `copy-class.mjs` and `drop-lowest.mjs`. The legacy number still means every
+  term, so all four still grade as they did.
+- Nothing outside the two count readers reads the count.
+
+**Acceptance**
+
+- [x] A category whose quarters carry different counts drops each quarter's own lowest N: with Q1 at 1
+      and Q2 at 2, a student's Q1 grade leaves out one score and her Q2 grade two, and `isDropped()`
+      agrees with the grade in both terms.
+  - **Fixture.** `tools/verify/drop-lowest.mjs` gives the WO-3.69 class a second term, *Quarter 2*.
+    Every first-term assignment is cloned into it with the same scores, so the hand table holds for
+    both terms. The test sets `dropLowestByTerm: { Q1: 1, Q2: 2 }` on a clone of the document.
+  - **Result:** `PASS | WO-3.83: a category whose quarters carry different counts drops each quarter's
+    own lowest N — with Q1 at 1 and Q2 at 2, isDropped() names the hand table's six cells in Q1 and its
+    eleven in Q2, each student's Quizzes fraction leaves out one score in Q1 and two in Q2, and Ada's
+    grade is 71.25% in Q1 and 71.6666…% in Q2`.
+  - **Detail.** Q1 drops DROP1's six cells, with fractions Ada 25/40 … Fred 36/50. Q2 drops DROP2's
+    eleven, with Ada 19/30, Ben 9/10, Cy 18/20, Dee 27/30, Eve 8/20 and Fred 32/40. The drop-2
+    fractions were worked by hand from the file's own table and are written into the file header.
+  - **Same run, related checks:**
+    - The legacy number grades both terms at drop 1.
+    - Where both keys are present the map governs: Q1 drops nothing (Ada 69.1666…%) and Q2 drops two.
+    - An orphan key, a `1.5` and a `'2'` under a term drop nothing.
+    - A map that is not an object reads as no map, so the legacy number applies.
+  - These checks run through the engine on a clone of the document. The grid, sheet and detail
+    readers ask `isDropped()` for a given `termId`, and that path is unchanged. Their WO-3.69 checks
+    pass in the same run.
+- [x] A document written by an earlier build, with `dropLowest: 1`, restores and grades exactly as it
+      did, in every term, and the editor shows `1` in every term's field.
+  - **Fixture.** The live year holds the class's two terms and Quizzes on the legacy `dropLowest: 1`
+    with no map, which is the shape an earlier build writes at the same `SCHEMA_VERSION`. The backup
+    module writes it, and it is restored through the real `[data-backup-confirm]`.
+  - **Result:** `PASS | WO-3.83: a backup holding the legacy \`dropLowest: 1\` and no map restores
+    through the real confirm with the key exactly as it was — nothing migrated on load — grades Ada
+    71.25% in both terms, and the editor shows 1 in Quizzes' Q1 and Q2 fields and blank in both of
+    Tests'  :: {"file":{"legacy":true,"map":false},"afterRestore":"{\"has\":true,\"n\":1,\"map\":null}","liveGrades":[71.25,71.25],…`
+  - **Old-shaped backups.** WO-3.69's own *a backup with no dropLowest key anywhere* check passes
+    unchanged in the same run.
+- [x] Changing one quarter's count on a legacy category converts it in a single save, keeps every
+      other quarter's count, removes `dropLowest`, and moves no other quarter's grade. Blank or `0`
+      removes that term's key, and the last one removes the map.
+  - **Conversion:** `PASS | WO-3.83: typing 2 into Quizzes' Q2 field on the legacy category converts
+    it in a single save — already whole when the input event returns, rev up by exactly one after the
+    flush — writing Q1 at 1 and Q2 at 2 and removing \`dropLowest\`; Ada's Q1 grade stays 71.25% and
+    her Q2 moves to 71.6666…%, and Tests is untouched. Typing the 1 it already showed wrote nothing at
+    all, converting nothing  :: {"same":"{\"has\":true,\"n\":1,\"map\":null}","revSame":[381,381],"conv":{"rev0":381,"before":[71.25,71.25],"sync":"{\"has\":false,\"n\":null,\"map\":{\"tm369\":1,\"tm383\":2}}","rev1":382,…,"after":[71.25,71.66666666666666],"tests":"id,name,weight"}}`.
+    `rev` was read after `flush()`, not after `update()`.
+  - **Blank and 0:** `PASS | WO-3.83: blank in Q2 removes Q2's key and leaves Q1's, and 0 in Q1 then
+    removes the last key and the map with it — no 0 written, no \`dropLowest\` put back — and both
+    terms grade with nothing dropped, Ada at 69.1666…%`.
+  - **One-term class.** WO-3.69's editor check was updated to the new storage and passes: 2 writes
+    `{"tm369":2}` and removes `dropLowest`, blank and 0 leave neither key, and 1.5 writes nothing.
+- [x] Copying a class carries each quarter's count to the copy's matching quarter, under the copy's
+      own term ids, and carries a legacy number as a legacy number.
+  - **Fixture.** `tools/verify/copy-class.mjs` gives the WO-1.22 source's *Classwork* the map
+    `{ Term A: 1, Term B: 1.5, Term D: 3, (a term that is gone): 2 }`, beside its existing stray
+    `dropLowest: '2'`. The copy goes through the real Copy button.
+  - **Result:** `PASS | WO-3.83: copying a class carries each quarter's drop count to the copy's
+    matching quarter under the copy's own term ids — Classwork's Term A 1 and Term D 3, and nothing for
+    a 1.5 or a term that is gone — and carries Quizzes' legacy 2 as a legacy 2 with no map  :: want
+    Classwork {"tm_3i5f0w0l45":1,"tm_3v2c300p3s":3}, copy maps by category = ["(no map)","(no map)","(no map)",{"tm_3i5f0w0l45":1,"tm_3v2c300p3s":3}], legacy = ["(no key)",2,"(no key)","(no key)"]`.
+  - **What the result shows.** The copy's map is keyed by the copy's own fresh term ids, and the
+    expected value is built from `copy.terms[0]` and `copy.terms[3]`. The orphan key and the 1.5 are
+    not carried. The stray legacy `'2'` beside the map is not carried either, because the map governs.
+- [x] A fraction or a negative in a term's field writes nothing and says why in the panel's error line.
+  - **Result:** `PASS | WO-3.83: 1.5 or -1 in Quizzes' Q2 field writes nothing — the map still Q2 at
+    2 — and the panel's error line says a whole number is wanted, naming the category and the term:
+    "in Quizzes in Q2"; a whole number typed between them clears the line`.
+  - **The line on screen:** *Drop lowest takes a whole number: 1 leaves out each student’s lowest
+    score in Quizzes in Q2, 2 the lowest two. Leave it blank to drop nothing.* It is shown (`hidden`
+    is off) for both 1.5 and -1, and the document is byte-identical before and after.
+- [x] Deleting the term-reading half of `dropCountOf()` (falling back to the legacy number only) turns
+      the first check red, and is reverted. `TESTING.md` § WO-3.83 quotes the red line.
+  - **Mutation.** In `src/grade-engine.js`, `dropCountOf()`'s body became
+    `const n = category && category.dropLowest;`, marked with a `MUTATION` comment. The full run
+    printed:
+    `FAIL | WO-3.83: a category whose quarters carry different counts drops each quarter's own lowest N
+    — with Q1 at 1 and Q2 at 2, isDropped() names the hand table's six cells in Q1 and its eleven in
+    Q2, each student's Quizzes fraction leaves out one score in Q1 and two in Q2, and Ada's grade is
+    71.25% in Q1 and 71.6666…% in Q2  :: {"plant":{"terms":2,"work":9},"q1":{"pct":69.16666666666667,"dropped":"[]",…},"q2":{"pct":69.16666666666667,"dropped":"[]",…}}`
+  - **Revert.** The body was edited back to the green run's text as soon as that line printed, while
+    later sections were still running. Afterwards `grep -rn MUTATION src` finds nothing of this work
+    order's, and `git diff src/grade-engine.js` shows only the intended change. The green run quoted
+    under the eighth line was taken before the mutation, over the same text.
+  - **Mutation run summary:** `2221 checks · 2217 passed · 4 failed · 0 skipped`, `EXIT=1`. All four
+    failures are checks that read the map:
+    - WO-3.69's editor check. Its grid no longer moves to DROP2 when the field writes a map.
+    - The line-1 check quoted above.
+    - The *map governs* check.
+    - The conversion check. Its Q2 grade did not move.
+    The legacy-number check and the backup-restore check stayed green, as they should with the legacy
+    half intact.
+- [x] 👤 On the iPad in portrait, a four-quarter class's drop line reads as one line per category or
+      wraps cleanly, every field takes a thumb, and the numeric keypad opens.
+  - **Read on the iPad by the owner, 2026-11-26, at v214 after a force-quit: all three green.** The drop
+    line reads cleanly in portrait, each field takes a thumb, and tapping a field opens the numeric
+    keypad.
+  - **What the harness measured,** under an emulated coarse pointer: `PASS | WO-3.83: under an
+    emulated coarse pointer a four-quarter class's drop line holds all eight fields of its two
+    categories at 44px or more, sits under each row's first line, keeps every short name on its
+    field's line and runs past no row's edge — at 1024 landscape and at 768 portrait.` Every field
+    is 44×52. At 768 portrait the four pairs fit on one line (`"lines":1`).
+  - Each field is `type="number"` with `inputmode="numeric"`, as WO-3.69's was. Whether iPadOS opens
+    the numeric keypad, and whether the line reads well, is for a person to judge on the device.
+- [x] `node tools/verify-shell.mjs` and `node tools/wo-sweep.mjs` pass.
+  - **`verify-shell.mjs`,** final tree, before the mutation round: `2221 checks · 2221 passed · 0
+    failed · 0 skipped`, 72,627 lines, 1215s, `EXIT=0`, 2026-11-26 on the real clock.
+  - **The first run (red, repaired before the green one) failed three checks, all in the harness:**
+    - `verify/categories-weights.mjs` counted nine fields as a literal. It now works the count out
+      from the class's terms: 18 = 3 rows × (2 + 4 terms).
+    - My new backup check's regex assumed compact JSON, but backups are indented.
+    - The WO-3.83 block left Quizzes with no Q1 drop, which broke WO-3.69's coarse-pointer check
+      after it. The block now puts the legacy 1 back.
+  - **`wo-sweep.mjs`,** after the revert: `52 checks · 49 passed · 0 failed · 3 to review`. The three
+    reviews are the standing ones. The call-site check reads `2216 \`check()\` call site(s) across 104
+    harness file(s), matching tools/README.md:1363`.
+- [x] `TESTING.md` § WO-3.83 carries these lines verbatim with the evidence for each.
+  - This section.
+
+**Files.**
+- `src/grade-engine.js`, `src/categories.js`, `src/classes.js`: changed as described above.
+- `src/term-name.js` (new) and `src/term-record-view.js`: `shortTermName()` moved to the new file.
+- `src/shell.css`, `src/shell.js` (the hook comment), `sw.js`.
+- `docs/data-model.md`: the schema sketch, § Dropping each student's lowest N, and the *Grading
+  settings stay per class* bullet.
+- `design/mockups/drop-per-quarter.html` and `proposed-drop-terms.css`: the banners now say "lifted".
+- `tools/verify/drop-lowest.mjs`, `tools/verify/copy-class.mjs`, `tools/verify/categories-weights.mjs`.
+- `tools/README.md`: the call-site count and its paragraph.
+- `TESTING.md`: this section.
+
 ## Phase 4 — Signals: concern **and** praise
 
 *Phase goal: open the app and see who needs you today, in both directions.*

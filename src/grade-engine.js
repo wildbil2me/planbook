@@ -149,7 +149,8 @@ function tally(doc, assignments, studentId) {
 
 /*
   DROP EACH STUDENT'S LOWEST N (WO-3.69, the owner's rulings of 2026-10-22). A category may carry
-  `dropLowest`, a whole number; ABSENT MEANS NOTHING IS DROPPED, the rule an absent threshold key
+  `dropLowest`, a whole number — or, since WO-3.83, a count per term in `dropLowestByTerm`, read by
+  dropCountOf() below; ABSENT MEANS NOTHING IS DROPPED, the rule an absent threshold key
   follows, so every category written by every earlier build drops nothing and no backup migrates.
   Only a whole number above zero drops anything: a malformed value is not a teacher's request, and
   the safe reading of one nobody wrote on purpose is the grade as it was before the key existed —
@@ -181,8 +182,30 @@ function tally(doc, assignments, studentId) {
   isDropped() below answers from the very same call, so the grid's mark and the grade beside it
   cannot disagree about a tie. Ids only, never a name.
 */
-function dropCountOf(category) {
-  const n = category && category.dropLowest;
+/*
+  PER TERM SINCE WO-3.83 (the owner, 2026-11-26: "some quarters we might do 1, some we might do 2 or
+  more"). The count may live in `dropLowestByTerm`, a map of term id to count, and THE MAP GOVERNS
+  WHEREVER IT IS: a term with no key in it drops nothing, whatever else the category carries. Only on
+  a category with no map does the legacy `dropLowest` number apply, and then to every term — what it
+  has meant since WO-3.69, so nothing migrates on load and no grade moves on upgrade. The two keys
+  never coexist from this build on (src/categories.js converts in one update()); a hand-edited
+  category carrying both is read by the map. WO-3.71's malformed-value rule holds per key — a 1.5, a
+  '2' or a -1 under a term reads as absent — and a map that is not a plain object reads as no map at
+  all, so the category grades by its legacy number as though the map key had never been written.
+
+  Kept in step BY HAND with src/categories.js's honouredDrop(), which that file's comment explains;
+  change the rule in one and change it in the other in the same sitting.
+*/
+function dropMapOf(category) {
+  const map = category && category.dropLowestByTerm;
+  return map && typeof map === 'object' && !Array.isArray(map) ? map : null;
+}
+
+function dropCountOf(category, termId) {
+  const map = dropMapOf(category);
+  const n = map
+    ? (Object.prototype.hasOwnProperty.call(map, termId) ? map[termId] : 0)
+    : category && category.dropLowest;
   return typeof n === 'number' && Number.isInteger(n) && n > 0 ? n : 0;
 }
 
@@ -219,7 +242,7 @@ function droppedIds(doc, assignments, studentId, n) {
    below are cut from. */
 function categoryWalk(doc, cls, termId, categoryId, studentId) {
   const assignments = assignmentsFor(doc, cls, termId, categoryId);
-  const dropped = droppedIds(doc, assignments, studentId, dropCountOf(categoryOf(cls, categoryId)));
+  const dropped = droppedIds(doc, assignments, studentId, dropCountOf(categoryOf(cls, categoryId), termId));
   return { assignments: assignments, dropped: dropped };
 }
 

@@ -6385,7 +6385,7 @@ re-verify, and this work order exists to clear its way, not to edit it.
 
 ## WO-3.83 — drop lowest is set per quarter
 
-**Ship** — · **Status** ⬜ NOT STARTED · **Size** M · **Depends on** WO-3.69, WO-3.71 · **Blocks** —
+**Ship** — · **Status** ✅ DONE — 2026-11-26 · **Size** M · **Depends on** WO-3.69, WO-3.71 · **Blocks** —
 **Closes roadmap** *(no box. Owner-directed, 2026-11-26.)*
 
 **Booked 2026-11-26, owner-directed.** WO-3.69 put *Drop lowest* on the category as one whole number,
@@ -6453,23 +6453,23 @@ quarter's grade.
   grades move, and a greyed or locked field would get in the way of a deliberate fix.
 
 **Acceptance**
-- [ ] A category whose quarters carry different counts drops each quarter's own lowest N: with Q1 at 1
+- [x] A category whose quarters carry different counts drops each quarter's own lowest N: with Q1 at 1
       and Q2 at 2, a student's Q1 grade leaves out one score and her Q2 grade two, and `isDropped()`
       agrees with the grade in both terms.
-- [ ] A document written by an earlier build, with `dropLowest: 1`, restores and grades exactly as it
+- [x] A document written by an earlier build, with `dropLowest: 1`, restores and grades exactly as it
       did, in every term, and the editor shows `1` in every term's field.
-- [ ] Changing one quarter's count on a legacy category converts it in a single save, keeps every
+- [x] Changing one quarter's count on a legacy category converts it in a single save, keeps every
       other quarter's count, removes `dropLowest`, and moves no other quarter's grade. Blank or `0`
       removes that term's key, and the last one removes the map.
-- [ ] Copying a class carries each quarter's count to the copy's matching quarter, under the copy's
+- [x] Copying a class carries each quarter's count to the copy's matching quarter, under the copy's
       own term ids, and carries a legacy number as a legacy number.
-- [ ] A fraction or a negative in a term's field writes nothing and says why in the panel's error line.
-- [ ] Deleting the term-reading half of `dropCountOf()` (falling back to the legacy number only) turns
+- [x] A fraction or a negative in a term's field writes nothing and says why in the panel's error line.
+- [x] Deleting the term-reading half of `dropCountOf()` (falling back to the legacy number only) turns
       the first check red, and is reverted. `TESTING.md` § WO-3.83 quotes the red line.
-- [ ] 👤 On the iPad in portrait, a four-quarter class's drop line reads as one line per category or
+- [x] 👤 On the iPad in portrait, a four-quarter class's drop line reads as one line per category or
       wraps cleanly, every field takes a thumb, and the numeric keypad opens.
-- [ ] `node tools/verify-shell.mjs` and `node tools/wo-sweep.mjs` pass.
-- [ ] `TESTING.md` § WO-3.83 carries these lines verbatim with the evidence for each.
+- [x] `node tools/verify-shell.mjs` and `node tools/wo-sweep.mjs` pass.
+- [x] `TESTING.md` § WO-3.83 carries these lines verbatim with the evidence for each.
 
 **Traps** — **Do not touch how a drop is chosen**: rulings 1–6 are WO-3.69's and stand. **Do not
 migrate on load** and do not seed a map on a new category: a legacy number is a valid state, and
