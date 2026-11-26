@@ -1,0 +1,67 @@
+/* ══════════════════════════════════════════════════════════════════════════════
+   PROPOSED STYLES — drop lowest, one count per quarter.
+
+   Drawn 2026-11-26 for WO-3.83, after the owner ruled the editor's shape at
+   booking: every quarter's count visible at once, not one field that follows
+   the open term. The third drawing of a screen that already ships.
+
+   WHAT CHANGES. WO-3.69 put one `drop lowest [1]` field on each category row,
+   between the weight and the arrows. This moves it to a second line of its
+   own under the row, and the one field becomes one per term of the class,
+   each with the term's short name in front: `drop lowest  Q1 [1]  Q2 [2]
+   Q3 [ ]  Q4 [ ]`. Line one keeps the name, the weight and the actions.
+
+   WHAT IS WORN AS SHIPPED, AND IS NOT RESTYLED HERE. `.category-row`, its name
+   and weight fields, `.category-row-actions`, the connective
+   `.category-drop-before` and the number field `.category-drop` itself —
+   48px, and 52px with a 44px floor under a coarse pointer, exactly as WO-3.69
+   ships them. So the only new names are the line and the pair; the field a
+   thumb lands on is the one already read on the iPad.
+
+   `.category-drop-field`, the wrapper the single field sits in today, has no
+   use once the line exists; whether the build deletes it or keeps it as the
+   line's class is the implementer's call, and the drawing names neither.
+
+   WILL IT FIT ON A PORTRAIT iPAD — reasoned, not measured. The panel is the
+   stock 480px `.modal-panel`; inside `.modal-body`'s padding and the row's
+   own, the line has roughly 420px. Under a coarse pointer each pair is a ~20px
+   short name, 6px, and a 52px field: ~78px. Four pairs with three 12px gaps
+   is ~348px, and the connective ~70px more — ~430px, right at the edge. So a
+   four-quarter class may wrap its last pair onto a second line on the iPad,
+   and wraps cleanly because the line is `flex-wrap`. That is WO-3.83's 👤 line.
+   ══════════════════════════════════════════════════════════════════════════════ */
+
+
+/* ══════════════════════════════════════════════════════════════════════════════
+     § DROP BY TERM   →  src/shell.css   (WO-3.83 — not yet lifted)
+   ══════════════════════════════════════════════════════════════════════════════ */
+
+/* The second line. `flex-basis: 100%` is what puts it under the row's first
+   line rather than beside the arrows: `.category-row` already wraps, so a full-
+   width child always starts a line of its own. Indented to the name field's
+   text so the line reads as belonging to the category above it. */
+.category-drop-terms {
+  flex: 1 1 100%;
+  display: flex; align-items: center; flex-wrap: wrap; gap: 6px 10px;
+  padding-left: 2px;
+}
+
+/* A term's short name and its field, as one flex item, so "Q3" can never wrap
+   away from the number it labels — the reason `.category-weight-field` keeps
+   its "%" beside its field. A <label>, so tapping "Q3" focuses Q3's field. */
+.category-drop-term { display: flex; align-items: center; gap: 4px; }
+.category-drop-term-name { font-size: 11px; font-weight: 700; color: #6b7a8d; }
+
+
+/* ══════════════════════════════════════════════════════════════════════════════
+     § TOUCH
+   ══════════════════════════════════════════════════════════════════════════════ */
+@media (pointer: coarse) {
+  /* The field itself already has its 44px floor in src/shell.css (WO-3.69).
+     These are spacing and a text size: the gaps widen so four fields side by
+     side are not one mis-tap apart, and the term name a step larger, as the
+     connective in front of it already is. */
+  .category-drop-terms { gap: 8px 12px; }
+  .category-drop-term { gap: 6px; }
+  .category-drop-term-name { font-size: 12px; }
+}

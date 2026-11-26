@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mockup — Drop lowest per quarter</title>
+<link rel="stylesheet" href="../../src/shell.css">
+<link rel="stylesheet" href="proposed-drop-terms.css">
+<link rel="stylesheet" href="mockup.css">
+</head>
+<body>
+
+<div class="mk-notice">
+  <strong>DRAWING, NOT THE APP.</strong>
+  <span>Static HTML. Nothing here saves, grades or reads a document; every value is typed in.</span>
+  <span>Drop lowest, one count per quarter · drawn 2026-11-26 · booked as <a href="../../plans/work-orders/phase-3-gradebook.md#wo-383--drop-lowest-is-set-per-quarter">WO-3.83</a></span>
+</div>
+<nav class="mk-nav">
+  <a href="index.html">← contents</a>
+  <a href="drop-per-quarter.html" class="here">Drop lowest per quarter</a>
+</nav>
+
+<main class="main">
+
+<div class="mk-caption">
+  <strong>The same class in every frame:</strong> P1 · English I, four quarters, weighted —
+  Essays 40%, Quizzes 25%, Reading checks 20%, Participation 15%. Today is Thursday 26 November,
+  in Quarter 2. Q1 was set to drop each student's lowest quiz; Q2 has had more quizzes, so it drops
+  the lowest two. Reading checks has dropped the lowest one all year, set before this build.
+  <strong>Open this page on the iPad</strong> (over <code>node tools/serve-https.mjs</code>) to see
+  the thumb sizes — they only apply under a touch pointer.
+</div>
+
+<!-- ═══════════════════════════ AS SHIPPED ═══════════════════════════ -->
+
+<p class="mk-section">0 · As it ships at v213 (WO-3.69): one count for the whole year</p>
+
+<div style="max-width:480px;margin:12px auto 0">
+  <div class="modal-panel" style="width:100%;animation:none">
+    <div class="modal-header">
+      <h2>Categories &amp; weights</h2>
+      <button class="modal-close" type="button" aria-label="Close">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="modal-section-label">Categories in this class</div>
+      <div class="category-list">
+        <div class="category-row">
+          <input class="category-name-input" type="text" value="Essays">
+          <div class="category-weight-field"><input class="category-weight" type="number" value="40"><span class="category-weight-unit">%</span></div>
+          <div class="category-drop-field"><span class="category-drop-before">drop lowest</span><input class="category-drop" type="number" placeholder="0" value=""></div>
+          <div class="category-row-actions"><button class="class-action-btn move" type="button" disabled>↑</button><button class="class-action-btn move" type="button">↓</button><button class="class-action-btn delete" type="button">Remove</button></div>
+        </div>
+        <div class="category-row">
+          <input class="category-name-input" type="text" value="Quizzes">
+          <div class="category-weight-field"><input class="category-weight" type="number" value="25"><span class="category-weight-unit">%</span></div>
+          <div class="category-drop-field"><span class="category-drop-before">drop lowest</span><input class="category-drop" type="number" placeholder="0" value="1"></div>
+          <div class="category-row-actions"><button class="class-action-btn move" type="button">↑</button><button class="class-action-btn move" type="button">↓</button><button class="class-action-btn delete" type="button">Remove</button></div>
+        </div>
+      </div>
+      <p class="category-total">Weights total 100%. Every category counts for exactly what it says.</p>
+    </div>
+  </div>
+</div>
+
+<div class="mk-caption">
+  The one field means <em>every quarter</em>. Changing Quizzes to 2 for Q2 also makes Q1 drop two,
+  which moves Q1's grades after they were keyed into Blackbaud.
+</div>
+
+<!-- ═══════════════════════════ A ═══════════════════════════ -->
+
+<p class="mk-section">A · Proposed: a line of its own, one field per quarter</p>
+
+<div style="max-width:480px;margin:12px auto 0">
+  <div class="modal-panel" style="width:100%;animation:none">
+    <div class="modal-header">
+      <h2>Categories &amp; weights</h2>
+      <button class="modal-close" type="button" aria-label="Close">✕</button>
+    </div>
+    <div class="modal-body">
+      <p>What <strong>P1 · English I</strong> is graded on, and how much each part counts.</p>
+      <div class="modal-section-label">How this class is graded</div>
+      <div class="grading-modes">
+        <button class="pill active" type="button">Weighted categories</button>
+        <button class="pill" type="button">Total points</button>
+      </div>
+      <div class="modal-section-label">Categories in this class</div>
+      <div class="category-list">
+
+        <div class="category-row">
+          <input class="category-name-input" type="text" value="Essays">
+          <div class="category-weight-field"><input class="category-weight" type="number" value="40"><span class="category-weight-unit">%</span></div>
+          <div class="category-row-actions"><button class="class-action-btn move" type="button" disabled>↑</button><button class="class-action-btn move" type="button">↓</button><button class="class-action-btn delete" type="button">Remove</button></div>
+          <div class="category-drop-terms">
+            <span class="category-drop-before">drop lowest</span>
+            <label class="category-drop-term"><span class="category-drop-term-name">Q1</span><input class="category-drop" type="number" placeholder="0" value=""></label>
+            <label class="category-drop-term"><span class="category-drop-term-name">Q2</span><input class="category-drop" type="number" placeholder="0" value=""></label>
+            <label class="category-drop-term"><span class="category-drop-term-name">Q3</span><input class="category-drop" type="number" placeholder="0" value=""></label>
+            <label class="category-drop-term"><span class="category-drop-term-name">Q4</span><input class="category-drop" type="number" placeholder="0" value=""></label>
+          </div>
+        </div>
+
+        <div class="category-row">
+          <input class="category-name-input" type="text" value="Quizzes">
+          <div class="category-weight-field"><input class="category-weight" type="number" value="25"><span class="category-weight-unit">%</span></div>
+          <div class="category-row-actions"><button class="class-action-btn move" type="button">↑</button><button class="class-action-btn move" type="button">↓</button><button class="class-action-btn delete" type="button">Remove</button></div>
+          <div class="category-drop-terms">
+            <span class="category-drop-before">drop lowest</span>
+            <label class="category-drop-term"><span class="category-drop-term-name">Q1</span><input class="category-drop" type="number" placeholder="0" value="1"></label>
+            <label class="category-drop-term"><span class="category-drop-term-name">Q2</span><input class="category-drop" type="number" placeholder="0" value="2"></label>
+            <label class="category-drop-term"><span class="category-drop-term-name">Q3</span><input class="category-drop" type="number" placeholder="0" value=""></label>
+            <label class="category-drop-term"><span class="category-drop-term-name">Q4</span><input class="category-drop" type="number" placeholder="0" value=""></label>
+          </div>
+        </div>
+
+        <div class="category-row">
+          <input class="category-name-input" type="text" value="Reading checks">
+          <div class="category-weight-field"><input class="category-weight" type="number" value="20"><span class="category-weight-unit">%</span></div>
+          <div class="category-row-actions"><button class="class-action-btn move" type="button">↑</button><button class="class-action-btn move" type="button">↓</button><button class="class-action-btn delete" type="button">Remove</button></div>
+          <div class="category-drop-terms">
+            <span class="category-drop-before">drop lowest</span>
+            <label class="category-drop-term"><span class="category-drop-term-name">Q1</span><input class="category-drop" type="number" placeholder="0" value="1"></label>
+            <label class="category-drop-term"><span class="category-drop-term-name">Q2</span><input class="category-drop" type="number" placeholder="0" value="1"></label>
+            <label class="category-drop-term"><span class="category-drop-term-name">Q3</span><input class="category-drop" type="number" placeholder="0" value="1"></label>
+            <label class="category-drop-term"><span class="category-drop-term-name">Q4</span><input class="category-drop" type="number" placeholder="0" value="1"></label>
+          </div>
+        </div>
+
+        <div class="category-row">
+          <input class="category-name-input" type="text" value="Participation">
+          <div class="category-weight-field"><input class="category-weight" type="number" value="15"><span class="category-weight-unit">%</span></div>
+          <div class="category-row-actions"><button class="class-action-btn move" type="button">↑</button><button class="class-action-btn move" type="button" disabled>↓</button><button class="class-action-btn delete" type="button">Remove</button></div>
+          <div class="category-drop-terms">
+            <span class="category-drop-before">drop lowest</span>
+            <label class="category-drop-term"><span class="category-drop-term-name">Q1</span><input class="category-drop" type="number" placeholder="0" value=""></label>
+            <label class="category-drop-term"><span class="category-drop-term-name">Q2</span><input class="category-drop" type="number" placeholder="0" value=""></label>
+            <label class="category-drop-term"><span class="category-drop-term-name">Q3</span><input class="category-drop" type="number" placeholder="0" value=""></label>
+            <label class="category-drop-term"><span class="category-drop-term-name">Q4</span><input class="category-drop" type="number" placeholder="0" value=""></label>
+          </div>
+        </div>
+
+      </div>
+      <p class="category-total">Weights total 100%. Every category counts for exactly what it says.</p>
+      <div class="category-actions">
+        <button class="class-action-btn" type="button">Add a category</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="mk-caption decided">
+  <strong>Every quarter at once, on a second line under the category</strong> — the owner,
+  2026-11-26, at booking. Line one keeps the name, weight and arrows exactly as they ship. The
+  alternative, one field that follows whichever quarter is open, was declined: it shows one
+  quarter at a time and lets a change meant for Q2 land on Q1.
+</div>
+<div class="mk-caption">
+  <strong>Reading checks is a category set before this build</strong> — it still holds one
+  year-wide number, and the editor shows it in every quarter's field, so nothing about it looks
+  different. Typing 2 into its Q2 field splits it into four counts in one save:
+  <code>1 · 2 · 1 · 1</code>. Q1 keeps its 1, so Q1's recorded grades do not move.
+</div>
+<div class="mk-caption">
+  <strong>Blank means drop nothing</strong>, with a grey <code>0</code> placeholder saying so —
+  WO-3.69's rule, per field. A field showing <code>0</code> is never drawn, because typing 0 clears
+  the count rather than storing a zero.
+</div>
+<div class="mk-caption ask">
+  <strong>Should a quarter that has ended or been recorded look different?</strong> Q1's grades are
+  in Blackbaud, and changing Q1's count now moves them. Drawn here with no mark at all: the
+  amber <em>Q1 no longer matches</em> bar (WO-3.72) already says so the moment a recorded grade
+  moves, and a greyed or locked Q1 field would get in the way of a deliberate fix. The other answer
+  is a quiet <em>recorded</em> under Q1's name. <strong>The drawing's lean is no mark.</strong>
+</div>
+
+<!-- ═══════════════════════════ B ═══════════════════════════ -->
+
+<p class="mk-section">B · A semester class graded on total points: the line follows the class's own terms</p>
+
+<div style="max-width:480px;margin:12px auto 0">
+  <div class="modal-panel" style="width:100%;animation:none">
+    <div class="modal-header">
+      <h2>Categories &amp; weights</h2>
+      <button class="modal-close" type="button" aria-label="Close">✕</button>
+    </div>
+    <div class="modal-body">
+      <p>What <strong>P6 · AP Lit</strong> is graded on. It is graded on total points: every point
+        earned over every point possible.</p>
+      <div class="modal-section-label">How this class is graded</div>
+      <div class="grading-modes">
+        <button class="pill" type="button">Weighted categories</button>
+        <button class="pill active" type="button">Total points</button>
+      </div>
+      <div class="modal-section-label">Categories in this class</div>
+      <div class="category-list">
+        <div class="category-row">
+          <input class="category-name-input" type="text" value="Timed writes">
+          <div class="category-weight-field"><input class="category-weight" type="number" value="50" disabled><span class="category-weight-unit">%</span></div>
+          <div class="category-row-actions"><button class="class-action-btn move" type="button" disabled>↑</button><button class="class-action-btn move" type="button">↓</button><button class="class-action-btn delete" type="button">Remove</button></div>
+          <div class="category-drop-terms">
+            <span class="category-drop-before">drop lowest</span>
+            <label class="category-drop-term"><span class="category-drop-term-name">S1</span><input class="category-drop" type="number" placeholder="0" value="1"></label>
+            <label class="category-drop-term"><span class="category-drop-term-name">S2</span><input class="category-drop" type="number" placeholder="0" value=""></label>
+          </div>
+        </div>
+        <div class="category-row">
+          <input class="category-name-input" type="text" value="Multiple choice">
+          <div class="category-weight-field"><input class="category-weight" type="number" value="50" disabled><span class="category-weight-unit">%</span></div>
+          <div class="category-row-actions"><button class="class-action-btn move" type="button">↑</button><button class="class-action-btn move" type="button" disabled>↓</button><button class="class-action-btn delete" type="button">Remove</button></div>
+          <div class="category-drop-terms">
+            <span class="category-drop-before">drop lowest</span>
+            <label class="category-drop-term"><span class="category-drop-term-name">S1</span><input class="category-drop" type="number" placeholder="0" value="2"></label>
+            <label class="category-drop-term"><span class="category-drop-term-name">S2</span><input class="category-drop" type="number" placeholder="0" value="2"></label>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="mk-caption">
+  <strong>One field per term the class actually has</strong> — two for semesters, three for
+  trimesters, one for a full-year class (labelled <em>Full year</em>, since it has no number to
+  shorten to). The short names come from the same place the record bar's <em>Record Q1 grades</em>
+  gets them. The weights are greyed in a points class, as they ship; the drop line stays live,
+  because a drop applies in both modes (WO-3.69, ruling 3).
+</div>
+
+<!-- ═══════════════════════════ C ═══════════════════════════ -->
+
+<p class="mk-section">C · A count it cannot take</p>
+
+<div style="max-width:480px;margin:12px auto 0">
+  <div class="modal-panel" style="width:100%;animation:none">
+    <div class="modal-header">
+      <h2>Categories &amp; weights</h2>
+      <button class="modal-close" type="button" aria-label="Close">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="modal-section-label">Categories in this class</div>
+      <div class="category-list">
+        <div class="category-row">
+          <input class="category-name-input" type="text" value="Quizzes">
+          <div class="category-weight-field"><input class="category-weight" type="number" value="25"><span class="category-weight-unit">%</span></div>
+          <div class="category-row-actions"><button class="class-action-btn move" type="button">↑</button><button class="class-action-btn move" type="button">↓</button><button class="class-action-btn delete" type="button">Remove</button></div>
+          <div class="category-drop-terms">
+            <span class="category-drop-before">drop lowest</span>
+            <label class="category-drop-term"><span class="category-drop-term-name">Q1</span><input class="category-drop" type="number" placeholder="0" value="1"></label>
+            <label class="category-drop-term"><span class="category-drop-term-name">Q2</span><input class="category-drop" type="number" placeholder="0" value="1.5"></label>
+            <label class="category-drop-term"><span class="category-drop-term-name">Q3</span><input class="category-drop" type="number" placeholder="0" value=""></label>
+            <label class="category-drop-term"><span class="category-drop-term-name">Q4</span><input class="category-drop" type="number" placeholder="0" value=""></label>
+          </div>
+        </div>
+      </div>
+      <p class="category-total">Weights total 100%. Every category counts for exactly what it says.</p>
+      <p class="class-error">Drop lowest takes a whole number: 1 leaves out each student’s lowest score in Quizzes in Q2, 2 the lowest two. Leave it blank to drop nothing.</p>
+    </div>
+  </div>
+</div>
+
+<div class="mk-caption">
+  <strong>WO-3.69's refusal, with the quarter named.</strong> Nothing is written, Q2 keeps the
+  count it had, and the sentence sits in the panel's error line above the buttons, where it is
+  today. The only new words are <em>in Q2</em>.
+</div>
+
+</main>
+</body>
+</html>

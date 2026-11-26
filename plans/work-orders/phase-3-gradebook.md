@@ -6444,6 +6444,13 @@ quarter's grade.
 - **Harness**: `tools/verify/drop-lowest.mjs` grades one category with Q1 at 1 and Q2 at 2, and a
   legacy number across both terms; `tools/verify/copy-class.mjs` copies a map and a legacy number.
 - **`TESTING.md` § WO-3.83**, the `CHANGELOG.md` entry, and a **`CACHE` bump** in `sw.js`.
+- **Surface**: [`design/mockups/drop-per-quarter.html`](../../design/mockups/drop-per-quarter.html),
+  drawn 2026-11-26 — read it before building. Its `§ DROP BY TERM` in `proposed-drop-terms.css` is the
+  line and the pair to lift into `src/shell.css`; the field inside each pair is `.category-drop` as it
+  ships. Amend the drawing's banner in the same sitting as the lift.
+- **Open — the owner's**: does a quarter that has ended or been recorded mark its field? The drawing
+  draws no mark, because the record bar (WO-3.72) already flags a recorded quarter whose grades move.
+  Ask before `--start`; build no mark without an answer.
 
 **Acceptance**
 - [ ] A category whose quarters carry different counts drops each quarter's own lowest N: with Q1 at 1

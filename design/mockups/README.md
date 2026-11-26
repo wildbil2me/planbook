@@ -1385,3 +1385,26 @@ thread's thirteen questions.
 **Collected in the thread's design note, not here** —
 [`plans/closing-a-quarter.md`](../../plans/closing-a-quarter.md) § *The drawing's questions*. The
 drawing marks each in amber where it is drawn.
+
+---
+
+# Drop lowest per quarter — drawn 2026-11-26 for WO-3.83
+
+[`drop-per-quarter.html`](drop-per-quarter.html), styled in
+[`proposed-drop-terms.css`](proposed-drop-terms.css). Drawn after booking rather than before, at the
+owner's request, to see the shape the booking ruled on: every quarter's count at once.
+
+## What the drawing proposes
+
+1. **0** — the editor as it ships at v213: one *drop lowest* field per category, meaning every quarter.
+2. **A** — the field moves to a second line under each category, one field per quarter with its short
+   name in front (*Q1 [1] Q2 [2] Q3 [ ] Q4 [ ]*). Line one keeps the name, weight and actions. A
+   category set before this build shows its one number in every field.
+3. **B** — a semester class graded on total points: two fields, weights greyed, the drop line live.
+4. **C** — WO-3.69's refusal, naming the quarter.
+
+## The open questions
+
+- **Does an ended or recorded quarter's field look different?** The drawing's lean is no mark,
+  because the record bar already flags a recorded quarter that stops matching. Carried to WO-3.83 as
+  an `Open` line.
