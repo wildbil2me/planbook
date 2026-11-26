@@ -6448,9 +6448,9 @@ quarter's grade.
   drawn 2026-11-26 — read it before building. Its `§ DROP BY TERM` in `proposed-drop-terms.css` is the
   line and the pair to lift into `src/shell.css`; the field inside each pair is `.category-drop` as it
   ships. Amend the drawing's banner in the same sitting as the lift.
-- **Open — the owner's**: does a quarter that has ended or been recorded mark its field? The drawing
-  draws no mark, because the record bar (WO-3.72) already flags a recorded quarter whose grades move.
-  Ask before `--start`; build no mark without an answer.
+- **Ruled — the owner, 2026-11-26: no mark.** A quarter that has ended or been recorded draws its
+  field exactly like the others. The record bar (WO-3.72) already flags a recorded quarter whose
+  grades move, and a greyed or locked field would get in the way of a deliberate fix.
 
 **Acceptance**
 - [ ] A category whose quarters carry different counts drops each quarter's own lowest N: with Q1 at 1

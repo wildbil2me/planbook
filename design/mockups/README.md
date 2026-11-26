@@ -1405,6 +1405,6 @@ owner's request, to see the shape the booking ruled on: every quarter's count at
 
 ## The open questions
 
-- **Does an ended or recorded quarter's field look different?** The drawing's lean is no mark,
-  because the record bar already flags a recorded quarter that stops matching. Carried to WO-3.83 as
-  an `Open` line.
+- ~~**Does an ended or recorded quarter's field look different?**~~ **Decided 2026-11-26, the owner:
+  no mark.** The record bar already flags a recorded quarter that stops matching. Recorded in
+  WO-3.83 and in green on the drawing.
